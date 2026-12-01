@@ -4278,6 +4278,28 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
  el('invoiceRegistryList').addEventListener('click',e=>{const b=e.target.closest('[data-invoice-detail]');if(b){const d=b.closest('.psQuoteRow').querySelector('.psInvoiceDetails');d.hidden=!d.hidden;}});
  function openHome(){el('invoiceQuoteImport').style.display='none';previewFingerprint=null;el('invoiceHome').style.display='block';el('invoiceEditor').style.display='none';el('invoiceCreateMenu').hidden=true;renderDrafts()}
  async function loadInvoiceRegistry(){if(registryLoading)return;registryLoading=true;const button=el('invoiceRefresh'),status=el('invoiceRegistryStatus');button.disabled=true;status.textContent='Laadin arveid Google Sheetsist…';try{const result=await runScript('psArvedRegistriNimekiri',[]);if(!result||result.ok!==true||!Array.isArray(result.arved))throw new Error('Registri vastus ei ole oodatud kujul.');invoiceCache=result.arved;registryLoaded=true;renderInvoiceRows();status.textContent=`Arveid registris: ${result.kokku??invoiceCache.length}`;}catch(err){status.textContent='Registri laadimine ebaõnnestus: '+(err?.message||String(err));el('invoiceSummaryGross').textContent=registryLoaded?'Viimati laaditud andmed · värskendamine ebaõnnestus':'Andmete laadimine ebaõnnestus';}finally{registryLoading=false;button.disabled=false;}}
+ let invoicePrices=[];
+ let invoicePricesLoading=false;
+ let invoicePricesError='';
+ async function loadInvoicePrices(){
+  if(invoicePricesLoading)return;
+  invoicePricesLoading=true;invoicePricesError='';
+  try{
+   const result=await runScript('getHinnakiri',[]);
+   if(!Array.isArray(result))throw new Error('Hinnakirja vastus ei ole nimekiri.');
+   invoicePrices=result.filter(p=>p&&p.id&&p.nimetus&&String(p.aktiivne||'JAH').trim().toUpperCase()!=='EI'&&!/^SOODUSTUS_/i.test(p.id)&&!/soodustus/i.test(p.nimetus)&&Number.isFinite(Number(p.hind))&&Number(p.hind)>=0);
+  }catch(e){invoicePricesError='Hinnakirja laadimine ebaõnnestus. Käsitsi sisestamine on võimalik.';}
+  finally{invoicePricesLoading=false;renderLines();}
+ }
+ function invoicePriceOptions(r){
+  const w=invoiceWorks.find(w=>w.tooNr===r.tooNr);
+  const norm=x=>String(x||'').trim().toLocaleLowerCase('et');
+  const matches=p=>w&&norm(w.valjakuTyyp)&&norm([p.kategooria,p.nimetus,p.kirjeldus].join(' ')).includes(norm(w.valjakuTyyp));
+  const list=invoicePrices.filter(p=>r.liik==='transport'?/transport|sõidukulu/i.test(p.id+' '+p.nimetus):!/transport|sõidukulu/i.test(p.id+' '+p.nimetus));
+  const option=p=>`<option value="${esc(p.id)}">${esc([p.nimetus,p.maht,p.kirjeldus].filter(Boolean).join(' · ')+' — '+money(Number(p.hind))+'/'+p.uhik)}</option>`;
+  const preferred=list.filter(matches),other=list.filter(p=>!matches(p));
+  return `<option value="">Vali hinnakirjast…</option>${preferred.length?`<optgroup label="Väljaku tüübile vastavad">${preferred.map(option).join('')}</optgroup>`:''}${other.length?`<optgroup label="${preferred.length?'Muud teenused':'Hinnakiri'}">${other.map(option).join('')}</optgroup>`:''}`;
+ }
  let invoiceWorks=[];
  let invoiceWorksLoaded=false;
  let invoiceWorksLoading=false;
@@ -4308,14 +4330,14 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   el('invoiceLines').innerHTML=rows.map((r,i)=>{
    const works=invoiceWorks.map(w=>`<option value="${esc(w.tooNr)}" ${r.tooNr===w.tooNr?'selected':''}>${esc(w.tooNr+' – '+w.objekt+(w.tellija?' · '+w.tellija:''))}</option>`).join('');
    const unknown=r.tooNr&&!invoiceWorks.some(w=>w.tooNr===r.tooNr)?`<option value="${esc(r.tooNr)}" selected>${esc(r.tooNr+' – varem seotud töö')}</option>`:'';
-   return `<div class="invoiceLine"><div class="formGroup"><label class="formLabel">Kirjeldus</label><input class="formInput" data-idx="${i}" data-field="nimi" value="${esc(r.nimi)}"></div>
+   return `<div class="invoiceLine"><div class="formGroup"><label class="formLabel">Teenuse valik hinnakirjast</label><select class="formInput" data-price-select="${i}" ${invoicePricesLoading?'disabled':''}>${invoicePriceOptions(r)}</select>${invoicePricesError?`<div class="muted">${esc(invoicePricesError)}</div>`:''}</div><div class="formGroup"><label class="formLabel">Kirjeldus</label><input class="formInput" data-idx="${i}" data-field="nimi" value="${esc(r.nimi)}"></div>
    ${r.liik==='transport'?'':`<div class="formGroup"><label class="formLabel">Seotud töö (töö nr – objekt)</label><input class="formInput" data-work-search="${i}" placeholder="Otsi töö numbri, objekti või tellija järgi…" autocomplete="off"><select class="formInput" data-idx="${i}" data-field="tooNr"><option value="">Tööd ei seota</option>${unknown}${works}</select><div class="muted" style="margin-top:5px">Arvel: ${esc(invoiceWorkDescription(r)||'—')}</div></div>`}
-   <div class="invoiceLineGrid"><div><label class="formLabel">Liik</label><select class="formInput" data-idx="${i}" data-field="liik"><option value="teenus" ${r.liik==='teenus'?'selected':''}>Teenus</option><option value="transport" ${r.liik==='transport'?'selected':''}>Transport</option></select></div><div><label class="formLabel">Ühik</label><select class="formInput" data-idx="${i}" data-field="uhik"><option value="tk" ${r.uhik==='tk'?'selected':''}>tk</option><option value="km" ${r.uhik==='km'?'selected':''}>km</option><option value="h" ${r.uhik==='h'?'selected':''}>h</option></select></div><div><label class="formLabel">Kogus</label><input class="formInput" type="number" min="0" step="any" data-idx="${i}" data-field="kogus" value="${esc(r.kogus)}"></div><div><label class="formLabel">Ühiku hind €</label><input class="formInput" type="number" min="0" step="0.01" data-idx="${i}" data-field="uhikuhind" value="${esc(r.uhikuhind)}"></div><div><label class="formLabel">Soodustus %</label><input class="formInput" type="number" min="0" max="100" step="any" data-idx="${i}" data-field="soodustusProtsent" value="${esc(r.soodustusProtsent)}"></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px"><b data-line-total="${i}"></b><button class="btn btnGray" type="button" data-remove="${i}">Eemalda</button></div></div>`;
+   <div class="invoiceLineGrid"><div><label class="formLabel">Liik</label><select class="formInput" data-idx="${i}" data-field="liik"><option value="teenus" ${r.liik==='teenus'?'selected':''}>Teenus</option><option value="transport" ${r.liik==='transport'?'selected':''}>Transport</option></select></div><div><label class="formLabel">Ühik</label><select class="formInput" data-idx="${i}" data-field="uhik"><option value="tk" ${r.uhik==='tk'?'selected':''}>tk</option><option value="km" ${r.uhik==='km'?'selected':''}>km</option><option value="h" ${r.uhik==='h'?'selected':''}>h</option>${r.uhik&&!['tk','km','h'].includes(r.uhik)?`<option selected value="${esc(r.uhik)}">${esc(r.uhik)}</option>`:''}</select></div><div><label class="formLabel">Kogus</label><input class="formInput" type="number" min="0" step="any" data-idx="${i}" data-field="kogus" value="${esc(r.kogus)}"></div><div><label class="formLabel">Ühiku hind €</label><input class="formInput" type="number" min="0" step="0.01" data-idx="${i}" data-field="uhikuhind" value="${esc(r.uhikuhind)}"></div><div><label class="formLabel">Soodustus %</label><input class="formInput" type="number" min="0" max="100" step="any" data-idx="${i}" data-field="soodustusProtsent" value="${esc(r.soodustusProtsent)}"></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px"><b data-line-total="${i}"></b><button class="btn btnGray" type="button" data-remove="${i}">Eemalda</button></div></div>`;
   }).join('');
   calc();
  }
  function calc(){let sum=0;rows.forEach((r,i)=>{const n=Math.max(0,Number(r.kogus)||0)*Math.max(0,Number(r.uhikuhind)||0)*(1-Math.min(100,Math.max(0,Number(r.soodustusProtsent)||0))/100);const v=Math.round(n*100)/100;sum+=v;const x=el('invoiceLines').querySelector(`[data-line-total="${i}"]`);if(x)x.textContent=money(v)});sum=Math.round(sum*100)/100;const vat=Math.round(sum*24)/100;el('invoiceNet').textContent=money(sum);el('invoiceVat').textContent=money(vat);el('invoiceTotal').textContent=money(sum+vat)}
- function edit(d){loadInvoiceCustomers();previewFingerprint=null;el('invoiceIssue').disabled=true;el('invoicePreviewStatus').textContent='';el('invoicePreviewLink').replaceChildren();currentId=d?.id||((typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random());fields.forEach(f=>el('invoice'+f).value=d?.[f]||'');if(!d){const now=new Date();const iso=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);el('invoiceDate').value=iso;const due=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7);el('invoiceDue').value=[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-')}rows=(d?.read||[]).map(x=>({...x,tooNr:x.liik==='transport'?'':(x.tooNr||''),uhik:x.uhik||(x.liik==='transport'?'km':'tk')}));if(!rows.length)rows=[{nimi:'',liik:'teenus',kogus:1,uhikuhind:0,soodustusProtsent:0}];renderLines();loadInvoiceWorks();el('invoiceHome').style.display='none';el('invoiceEditor').style.display='block'}
+ function edit(d){loadInvoiceCustomers();previewFingerprint=null;el('invoiceIssue').disabled=true;el('invoicePreviewStatus').textContent='';el('invoicePreviewLink').replaceChildren();currentId=d?.id||((typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random());fields.forEach(f=>el('invoice'+f).value=d?.[f]||'');if(!d){const now=new Date();const iso=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);el('invoiceDate').value=iso;const due=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7);el('invoiceDue').value=[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-')}rows=(d?.read||[]).map(x=>({...x,tooNr:x.liik==='transport'?'':(x.tooNr||''),uhik:x.uhik||(x.liik==='transport'?'km':'tk')}));if(!rows.length)rows=[{nimi:'',liik:'teenus',kogus:1,uhikuhind:0,soodustusProtsent:0}];renderLines();loadInvoiceWorks();loadInvoicePrices();el('invoiceHome').style.display='none';el('invoiceEditor').style.display='block'}
  function show(){['listView','detailView','workView','quoteView','todoView','psDatabaseView'].forEach(id=>{const x=el(id);if(x)x.style.display='none'});el('invoiceView').style.display='block';el('pageTitle').textContent='Arved';if(typeof setActiveTab==='function')setActiveTab('register');openHome();loadInvoiceRegistry();window.scrollTo(0,0)}
  el('openInvoicesButton').addEventListener('click',show);
  function invoicePayload(){
@@ -4460,6 +4482,15 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   }
  });
  el('invoiceLines').addEventListener('input',e=>{const t=e.target;if(t.dataset.idx===undefined)return;rows[Number(t.dataset.idx)][t.dataset.field]=t.value;if(t.dataset.field==='liik'){rows[Number(t.dataset.idx)].uhik=t.value==='transport'?'km':'tk';if(t.value==='transport')rows[Number(t.dataset.idx)].tooNr='';renderLines()}else calc()});
+ el('invoiceLines').addEventListener('change',e=>{
+  const t=e.target;if(t.dataset.priceSelect===undefined||!t.value)return;
+  const r=rows[Number(t.dataset.priceSelect)],p=invoicePrices.find(p=>String(p.id)===t.value);if(!r||!p)return;
+  const w=invoiceWorks.find(w=>w.tooNr===r.tooNr);
+  if((r.nimi||Number(r.uhikuhind)>0)&&!confirm('Asendada arverea kirjeldus ja ühikuhind hinnakirja andmetega?')){t.value='';return;}
+  r.nimi=[w?.objekt,p.nimetus,p.maht,p.kirjeldus].filter(Boolean).join(' – ');
+  r.uhikuhind=Number(p.hind);r.uhik=p.uhik||'tk';
+  invoiceMarkChanged();renderLines();
+ });
  el('invoiceLines').addEventListener('change',e=>{const t=e.target;if(t.dataset.idx!==undefined){rows[Number(t.dataset.idx)][t.dataset.field]=t.value;if(t.dataset.field==='liik'){rows[Number(t.dataset.idx)].uhik=t.value==='transport'?'km':'tk';if(t.value==='transport')rows[Number(t.dataset.idx)].tooNr='';renderLines()}else if(t.dataset.field==='tooNr'){renderLines()}}});
  el('invoiceLines').addEventListener('click',e=>{const b=e.target.closest('[data-remove]');if(!b)return;rows.splice(Number(b.dataset.remove),1);renderLines()});
  el('invoiceSave').addEventListener('click',async()=>{
