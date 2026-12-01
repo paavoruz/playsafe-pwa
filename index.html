@@ -4373,13 +4373,9 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   if(!rows.length||rows.some(r=>!String(r.nimi||'').trim()||!(Number(r.kogus)>0)||!(Number(r.uhikuhind)>=0)||!(Number(r.soodustusProtsent)>=0)||Number(r.soodustusProtsent)>100)){
    alert('Kontrolli arveridu: kirjeldus, positiivne kogus, hind ja soodustus 0–100%.');return;
   }
-  const payload={
-   klient:{nimi:el('invoiceClient').value.trim(),registrikood:el('invoiceReg').value.trim(),aadress:el('invoiceAddress').value.trim()},
-   kuupaev:el('invoiceDate').value,maksetahtaeg:el('invoiceDue').value,
-   selgitus:el('invoiceNotes').value.trim(),objekt:el('invoiceObject').value.trim(),hinnapakkumiseNr:el('invoiceQuote').value.trim(),
-   teenusteSoodustusProtsent:0,fikseeritudSoodustus:0,
-   read:rows.map(r=>({kirjeldus:invoiceWorkDescription(r),liik:r.liik||'teenus',kogus:Number(r.kogus),uhik:r.uhik||(r.liik==='transport'?'km':'tk'),uhikuhind:Number(r.uhikuhind),soodustusProtsent:Number(r.soodustusProtsent||0),kmMaar:0.24}))
-  };
+  const payload=invoicePayload();
+  const requestedFingerprint=JSON.stringify(payload);
+  const requestedInvoiceId=currentId;
   previewFingerprint=null;el('invoiceIssue').disabled=true;btn.disabled=true;status.textContent='Koostan PDF-i eelvaadet…';links.replaceChildren();
   try{
    const result=await runScript('psArveLooPdfEelvaade',[payload]);
@@ -4387,7 +4383,17 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
    const url=new URL(result.pdfUrl);
    if(url.protocol!=='https:')throw new Error('PDF-i link ei ole turvaline.');
    const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.className='btn btnDark';a.textContent='Ava PDF-i eelvaade';a.style.cssText='display:inline-block;text-decoration:none';links.appendChild(a);
-   previewFingerprint=invoiceFingerprint();el('invoiceIssue').disabled=false;
+   if(currentId!==requestedInvoiceId ||
+      invoiceFingerprint()!==requestedFingerprint){
+     previewFingerprint=null;
+     el('invoiceIssue').disabled=true;
+     links.replaceChildren();
+     status.textContent='Andmed muutusid eelvaate koostamise ajal. Loo uus PDF-i eelvaade.';
+     return;
+   }
+
+   previewFingerprint=requestedFingerprint;
+   el('invoiceIssue').disabled=false;
    status.textContent='Eelvaade valmis. Arvenumbrit ei reserveeritud. Kokku: '+money(Number(result.kokku)||0);
   }catch(e){status.textContent='PDF-i eelvaate loomine ebaõnnestus: '+(e?.message||String(e));}
   finally{btn.disabled=false;}
