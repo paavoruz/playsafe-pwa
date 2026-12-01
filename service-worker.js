@@ -1,5 +1,5 @@
 const CACHE_NAME =
-  "playsafe-v48";
+  "playsafe-v49";
 
 const APP_FILES = [
   "./",
