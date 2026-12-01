@@ -4294,15 +4294,16 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
  el('invoiceRegistryList').innerHTML=invoiceCache.filter(a=>(invoiceFilter==='all'||invoiceGroup(a)===invoiceFilter)&&match(a.arveNr,a.klient,a.objekt,a.staatus)).map(a=>{const g=invoiceGroups.find(x=>x[0]===invoiceGroup(a))||['other','Muu','×','#eee','#777'];const total=Number(a.kokku);let pdf='<span></span>';const editable=invoiceEditable.includes(a.staatus);try{const u=new URL(a.pdfUrl);if(u.protocol==='https:')pdf=`<a class="psQuoteAction psQuotePdf" href="${esc(u.href)}" target="_blank" rel="noopener noreferrer" aria-label="Ava PDF">${invoicePdfIcon}</a>`}catch(_){}return `<div class="psQuoteRow"><button type="button" class="psQuoteRowMain psInvoiceMain" data-invoice-detail="${esc(a.arveNr)}"><div class="psQuoteRowTitle"><b>${esc(a.arveNr||'—')}</b> · ${esc(a.kuupaev||'')}</div><div class="psQuoteRowName">${esc(a.klient||(a.staatus==='Ootab e-arvet'?'Reserveeritud e-arve':'Klient puudub'))}</div></button><button type="button" class="psInvoiceBadge" ${editable?'data-invoice-status="'+esc(a.arveNr)+'"':'disabled'} title="${esc(a.staatus)}" aria-label="${esc(a.staatus)}${editable?' – muuda staatust':''}" style="border:0;padding:0;background:${g[3]};color:${g[4]}">${g[2]}</button><div class="psQuoteRowAmount">${a.staatus!=='Ootab e-arvet'&&Number.isFinite(total)?esc(money(total)):''}</div>${pdf}<button type="button" class="psQuoteAction psQuoteEnvelope" ${a.arveId&&a.pdfUrl&&['Väljastatud','Osaliselt tasutud','Tasutud'].includes(a.staatus)?`data-invoice-mail="${esc(a.arveId)}" title="Saada arve" aria-label="Saada arve"`:'disabled style="opacity:.45" title="Arvet ei saa saata"'}>✉</button><div class="psInvoiceDetails" hidden style="grid-column:1/-1;font-size:13px;overflow-wrap:anywhere">${esc([a.staatus,a.objekt,a.maksetahtaeg||a.tahtaeg].filter(Boolean).join(' · '))}</div></div>`}).join('');
  }
 
- let mailGeneration=0, mailBusy=false, mailData=null, mailThread=null, mailHistory=[], mailSendId='';
+ let mailGeneration=0, mailBusy=false, mailData=null, mailThread=null, mailHistory=[], mailSendId='', mailTemplates=[];
  const mail=k=>el('psInvoiceMail'+k);
- function mailMode(){const reply=mail('Reply').checked;mail('Subject').readOnly=reply;mail('Subject').value=reply&&mailThread?mailThread.teema:mailData?.subject||'';}
+ function mailMode(){const reply=mail('Reply').checked;mail('Subject').readOnly=reply;mail('Subject').value=reply&&mailThread?mailThread.teema:(mailTemplates[Number(mail('Template').value)]?.subject||mailData?.subject||'');}
+ mail('Template').onchange=()=>{const t=mailTemplates[Number(mail('Template').value)];if(t){if(!mail('Reply').checked)mail('Subject').value=t.subject;mail('Body').value=t.body;}};
  mail('Reply').onchange=mailMode;mail('New').onchange=mailMode;
  mail('Close').onclick=()=>{if(!mailBusy){++mailGeneration;mail('Modal').style.display='none';}};
  el('invoiceRegistryList').addEventListener('click',async e=>{
   const b=e.target.closest('[data-invoice-mail]');if(!b||mailBusy)return;
   const a=invoiceCache.find(x=>x.arveId===b.dataset.invoiceMail);if(!a)return;
-  const gen=++mailGeneration;mailData=null;mailThread=null;mailHistory=[];mailSendId='';
+  const gen=++mailGeneration;mailData=null;mailThread=null;mailHistory=[];mailSendId='';mailTemplates=[];mail('Template').replaceChildren(new Option('Laadin malle…',''));mail('Template').disabled=true;
   mail('Modal').style.display='block';mail('Send').disabled=true;mail('Reply').disabled=true;mail('New').checked=true;mail('Subject').readOnly=false;
   for(const k of ['From','To','Subject','Body'])mail(k).value='';
   for(const k of ['Attachment','History','ThreadInfo'])mail(k).textContent='';mail('Info').textContent='Laadin arve andmeid…';
@@ -4311,10 +4312,15 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
    const h=await runScript('psArveSaatmisajalugu',[a.arveId]);if(gen!==mailGeneration)return;
    if(!p||p.arveId!==a.arveId||!Array.isArray(h))throw new Error('Arve andmed puuduvad.');
    mailData=p;mailHistory=h;mail('From').value=p.sender;mail('To').value=p.recipient;mail('Subject').value=p.subject;mail('Body').value=p.body;mail('Attachment').innerHTML=invoicePdfIcon+'<span style="min-width:0;overflow-wrap:anywhere;font-weight:600">'+esc('playsafe_arve_'+p.nr)+'</span>';
+   let templateWarning='';
+   try{const ts=await runScript('psArveKirjamallid',[a.arveId]);if(gen!==mailGeneration)return;mailTemplates=Array.isArray(ts)?ts:[];}catch(err){if(gen!==mailGeneration)return;templateWarning=' Kirjamallide laadimine ebaõnnestus; kasuta käsitsi kirja.';}
+   mail('Template').replaceChildren();
+   if(mailTemplates.length){mailTemplates.forEach((t,i)=>mail('Template').add(new Option(t.name,String(i))));mail('Template').value='0';mail('Template').disabled=false;mail('Template').onchange();}
+   else{mail('Template').add(new Option('Käsitsi kiri',''));mail('Template').disabled=true;}
    mail('History').textContent=h.length?'Saatmisajalugu:\n'+h.map(x=>[x.aeg,x.recipient,x.status].join(' · ')).join('\n'):'Saatmisajalugu puudub.';
    if(p.pakkumiseNr){try{const t=await runScript('psPakkumiseGmailSeos',[p.pakkumiseNr]);if(gen!==mailGeneration)return;const addr=x=>(String(x||'').match(/<([^<>]+)>/)?.[1]||String(x||'')).trim().toLowerCase();if(t?.threadId&&t.teema&&addr(t.saatja)===addr(p.recipient)){mailThread=t;mail('Reply').disabled=false;mail('ThreadInfo').textContent='Seotud vestlus: '+t.teema;}}catch(err){if(gen!==mailGeneration)return;mail('ThreadInfo').textContent='Vestluse kontroll ebaõnnestus.';}}
    if(!mailThread&&!mail('ThreadInfo').textContent)mail('ThreadInfo').textContent='Sobivat seotud vestlust ei leitud. Saada uue kirjana.';
-   const blocked=h.some(x=>['Saatmisel','Vajab kontrolli'].includes(x.status));mail('Send').disabled=blocked;mail('Info').textContent=blocked?'Varasem saatmine vajab Gmailis kontrollimist.':'Kontrolli saajat ja kirja enne saatmist.';
+   const blocked=h.some(x=>['Saatmisel','Vajab kontrolli'].includes(x.status));mail('Send').disabled=blocked;mail('Info').textContent=blocked?'Varasem saatmine vajab Gmailis kontrollimist.':'Kontrolli saajat ja kirja enne saatmist.'+templateWarning;
   }catch(err){if(gen===mailGeneration)mail('Info').textContent='Laadimise viga: '+err.message;}
  });
  mail('To').oninput=()=>{if(mailThread){const addr=x=>(String(x||'').match(/<([^<>]+)>/)?.[1]||String(x||'')).trim().toLowerCase();const valid=addr(mail('To').value)===addr(mailThread.saatja);mail('Reply').disabled=!valid;if(!valid&&mail('Reply').checked){mail('New').checked=true;mailMode();}}};
