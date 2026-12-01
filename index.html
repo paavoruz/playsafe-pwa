@@ -3680,7 +3680,7 @@ $('psDbCancel').onclick=()=>{$('psDbEditor').style.display='none';};
   <label>Kirjamall</label><select id="psInvoiceMailTemplate" class="formInput" style="margin:6px 0 12px;width:100%"><option value="default">Tavaline arve</option></select>
   <label>Teema</label><input id="psInvoiceMailSubject" class="formInput" style="margin:6px 0 12px">
   <label>Kirja sisu</label><textarea id="psInvoiceMailBody" class="formInput" rows="10" style="margin:6px 0 12px;width:100%;resize:vertical"></textarea>
-  <div id="psInvoiceMailAttachment" style="background:#f4f2f8;padding:12px;border-radius:10px;margin-bottom:12px"></div>
+  <div id="psInvoiceMailAttachment" style="display:flex;align-items:center;gap:12px;background:#f4f2f8;padding:12px;border-radius:10px;margin-bottom:12px"></div>
   <div id="psInvoiceMailHistory" style="white-space:pre-wrap;font-size:13px;margin:12px 0"></div><button type="button" class="btn btnDark" id="psInvoiceMailSend" style="width:100%">Saada Gmailiga</button>
  </div>
 </div>
@@ -4310,7 +4310,7 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
    const p=await runScript('psArveKirjaEelvaade',[a.arveId]);if(gen!==mailGeneration)return;
    const h=await runScript('psArveSaatmisajalugu',[a.arveId]);if(gen!==mailGeneration)return;
    if(!p||p.arveId!==a.arveId||!Array.isArray(h))throw new Error('Arve andmed puuduvad.');
-   mailData=p;mailHistory=h;mail('From').value=p.sender;mail('To').value=p.recipient;mail('Subject').value=p.subject;mail('Body').value=p.body;mail('Attachment').textContent='📎 '+p.pdfName;
+   mailData=p;mailHistory=h;mail('From').value=p.sender;mail('To').value=p.recipient;mail('Subject').value=p.subject;mail('Body').value=p.body;mail('Attachment').innerHTML=invoicePdfIcon+'<span style="min-width:0;overflow-wrap:anywhere;font-weight:600">'+esc('playsafe_arve_'+p.nr)+'</span>';
    mail('History').textContent=h.length?'Saatmisajalugu:\n'+h.map(x=>[x.aeg,x.recipient,x.status].join(' · ')).join('\n'):'Saatmisajalugu puudub.';
    if(p.pakkumiseNr){try{const t=await runScript('psPakkumiseGmailSeos',[p.pakkumiseNr]);if(gen!==mailGeneration)return;const addr=x=>(String(x||'').match(/<([^<>]+)>/)?.[1]||String(x||'')).trim().toLowerCase();if(t?.threadId&&t.teema&&addr(t.saatja)===addr(p.recipient)){mailThread=t;mail('Reply').disabled=false;mail('ThreadInfo').textContent='Seotud vestlus: '+t.teema;}}catch(err){if(gen!==mailGeneration)return;mail('ThreadInfo').textContent='Vestluse kontroll ebaõnnestus.';}}
    if(!mailThread&&!mail('ThreadInfo').textContent)mail('ThreadInfo').textContent='Sobivat seotud vestlust ei leitud. Saada uue kirjana.';
