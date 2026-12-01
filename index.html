@@ -457,6 +457,19 @@ body:has(#quoteView[style*="display: block"]) #newObjectButton{display:none!impo
    </div>
   </div>
   <div class="card" style="margin-top:12px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><b>Teenused ja arveread</b><button class="btn btnGray" id="invoiceAddLine" type="button">+ Käsitsi rida</button></div><div id="invoiceLines"></div></div>
+  <div class="card" style="margin-top:10px">
+    <div class="formGrid">
+      <div class="formGroup" style="margin-bottom:0">
+        <label class="formLabel" for="invoiceTransportKm">Transport, km</label>
+        <input id="invoiceTransportKm" class="formInput" type="number" min="0" step="any" inputmode="decimal" value="0">
+      </div>
+      <div class="formGroup" style="margin-bottom:0">
+        <label class="formLabel" for="invoiceTransportPrice">Hind, €/km</label>
+        <input id="invoiceTransportPrice" class="formInput" type="number" min="0" step="0.01" inputmode="decimal" value="0.50">
+      </div>
+    </div>
+    <div class="muted" id="invoiceTransportPreview" style="margin-top:10px"></div>
+  </div>
   <div class="quoteTotals">
    <div class="quoteTotalRow"><span>Summa KM-ta</span><b id="invoiceNet">0,00 €</b></div>
    <div class="quoteTotalRow"><span>KM 24%</span><b id="invoiceVat">0,00 €</b></div>
@@ -4349,8 +4362,24 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   rows.push({teenuseId:data.teenuseId||'',nimi:data.nimi||'',liik:data.liik||'teenus',kogus:data.kogus??1,uhik:data.uhik||(data.liik==='transport'?'km':'tk'),uhikuhind:data.uhikuhind??0,soodustusProtsent:data.soodustusProtsent??0,tooNr:data.liik==='transport'?'':(data.tooNr||'')});
   renderLines();
  }
+ function invoiceTransportIndex(){
+  const indices=rows.map((r,i)=>r.liik==='transport'?i:-1).filter(i=>i>=0);
+  if(indices.length!==1)return -1;
+  const r=rows[indices[0]];
+  return r.uhik==='km'&&!Number(r.soodustusProtsent)&&!r.teenuseId?indices[0]:-1;
+ }
+ function syncInvoiceTransport(){
+  const i=invoiceTransportIndex(), any=rows.some(r=>r.liik==='transport');
+  const km=el('invoiceTransportKm'), price=el('invoiceTransportPrice');
+  km.disabled=price.disabled=any&&i<0;
+  km.value=i>=0?rows[i].kogus:'0';
+  if(i>=0)price.value=rows[i].uhikuhind;
+  el('invoiceTransportPreview').textContent=any&&i<0?'Olemasolevaid transpordiridu muuda arveridade juures.':i>=0?`${km.value} km × ${money(Number(price.value))}/km = ${money(Number(km.value)*Number(price.value))}`:'';
+ }
  function renderLines(){
+  const transportIndex=invoiceTransportIndex();
   el('invoiceLines').innerHTML=rows.map((r,i)=>{
+   if(i===transportIndex)return '<div hidden></div>';
    const works=invoiceWorks.map(w=>`<option value="${esc(w.tooNr)}" ${r.tooNr===w.tooNr?'selected':''}>${esc(w.tooNr+' – '+w.objekt+(w.tellija?' · '+w.tellija:''))}</option>`).join('');
    const unknown=r.tooNr&&!invoiceWorks.some(w=>w.tooNr===r.tooNr)?`<option value="${esc(r.tooNr)}" selected>${esc(r.tooNr+' – varem seotud töö')}</option>`:'';
    return `<div class="invoiceLine"><div class="formGroup"><label class="formLabel">Kirjeldus</label><input class="formInput" data-idx="${i}" data-field="nimi" value="${esc(r.nimi)}"></div>
@@ -4358,10 +4387,11 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
    <div class="invoiceLineGrid"><div><label class="formLabel">Liik</label><select class="formInput" data-idx="${i}" data-field="liik"><option value="teenus" ${r.liik==='teenus'?'selected':''}>Teenus</option><option value="transport" ${r.liik==='transport'?'selected':''}>Transport</option></select></div><div><label class="formLabel">Ühik</label><select class="formInput" data-idx="${i}" data-field="uhik"><option value="tk" ${r.uhik==='tk'?'selected':''}>tk</option><option value="km" ${r.uhik==='km'?'selected':''}>km</option><option value="h" ${r.uhik==='h'?'selected':''}>h</option>${r.uhik&&!['tk','km','h'].includes(r.uhik)?`<option selected value="${esc(r.uhik)}">${esc(r.uhik)}</option>`:''}</select></div><div><label class="formLabel">Kogus</label><input class="formInput" type="number" min="0" step="any" data-idx="${i}" data-field="kogus" value="${esc(r.kogus)}"></div><div><label class="formLabel">Ühiku hind €</label><input class="formInput" type="number" min="0" step="0.01" data-idx="${i}" data-field="uhikuhind" value="${esc(r.uhikuhind)}"></div><div><label class="formLabel">Soodustus %</label><input class="formInput" type="number" min="0" max="100" step="any" data-idx="${i}" data-field="soodustusProtsent" value="${esc(r.soodustusProtsent)}"></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:9px"><b data-line-total="${i}"></b><button class="btn btnGray" type="button" data-remove="${i}">Eemalda</button></div></div>`;
   }).join('');
   renderInvoiceCatalog();
+  syncInvoiceTransport();
   calc();
  }
  function calc(){let sum=0;rows.forEach((r,i)=>{const n=Math.max(0,Number(r.kogus)||0)*Math.max(0,Number(r.uhikuhind)||0)*(1-Math.min(100,Math.max(0,Number(r.soodustusProtsent)||0))/100);const v=Math.round(n*100)/100;sum+=v;const x=el('invoiceLines').querySelector(`[data-line-total="${i}"]`);if(x)x.textContent=money(v)});sum=Math.round(sum*100)/100;const vat=Math.round(sum*24)/100;el('invoiceNet').textContent=money(sum);el('invoiceVat').textContent=money(vat);el('invoiceTotal').textContent=money(sum+vat)}
- function edit(d){invoiceOpenCategories.clear();loadInvoiceCustomers();previewFingerprint=null;el('invoiceIssue').disabled=true;el('invoicePreviewStatus').textContent='';el('invoicePreviewLink').replaceChildren();currentId=d?.id||((typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random());fields.forEach(f=>el('invoice'+f).value=d?.[f]||'');if(!d){const now=new Date();const iso=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);el('invoiceDate').value=iso;const due=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7);el('invoiceDue').value=[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-')}rows=(d?.read||[]).map(x=>({...x,tooNr:x.liik==='transport'?'':(x.tooNr||''),uhik:x.uhik||(x.liik==='transport'?'km':'tk')}));renderLines();loadInvoiceWorks();loadInvoicePrices();el('invoiceHome').style.display='none';el('invoiceEditor').style.display='block'}
+ function edit(d){el('invoiceTransportPrice').value='0.50';invoiceOpenCategories.clear();loadInvoiceCustomers();previewFingerprint=null;el('invoiceIssue').disabled=true;el('invoicePreviewStatus').textContent='';el('invoicePreviewLink').replaceChildren();currentId=d?.id||((typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random());fields.forEach(f=>el('invoice'+f).value=d?.[f]||'');if(!d){const now=new Date();const iso=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);el('invoiceDate').value=iso;const due=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7);el('invoiceDue').value=[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-')}rows=(d?.read||[]).map(x=>({...x,tooNr:x.liik==='transport'?'':(x.tooNr||''),uhik:x.uhik||(x.liik==='transport'?'km':'tk')}));renderLines();loadInvoiceWorks();loadInvoicePrices();el('invoiceHome').style.display='none';el('invoiceEditor').style.display='block'}
  function show(){['listView','detailView','workView','quoteView','todoView','psDatabaseView'].forEach(id=>{const x=el(id);if(x)x.style.display='none'});el('invoiceView').style.display='block';el('pageTitle').textContent='Arved';if(typeof setActiveTab==='function')setActiveTab('register');openHome();loadInvoiceRegistry();window.scrollTo(0,0)}
  el('openInvoicesButton').addEventListener('click',show);
  function invoicePayload(){
@@ -4376,6 +4406,7 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
  }
  function invoiceValid(){
   if(!el('invoiceClient').value.trim()||!el('invoiceDate').value||!el('invoiceDue').value)return false;
+  if(!el('invoiceTransportKm').disabled&&(!el('invoiceTransportKm').validity.valid||!el('invoiceTransportPrice').validity.valid))return false;
   return rows.length>0 && rows.every(r=>String(r.nimi||'').trim()&&Number(r.kogus)>0&&Number(r.uhikuhind)>=0&&Number(r.soodustusProtsent)>=0&&Number(r.soodustusProtsent)<=100);
  }
  function invoiceFingerprint(){return JSON.stringify(invoicePayload());}
@@ -4493,6 +4524,20 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   }catch(e){status.textContent='Reserveering vajab kontrolli: '+(e.message||e)+'. Kontrolli registrit; korduskatse kasutab sama ID-d.';}
   finally{reserveBusy=false;btn.disabled=false;}
  });
+ function updateInvoiceTransport(){
+  const km=el('invoiceTransportKm'), price=el('invoiceTransportPrice');
+  if(km.disabled||price.disabled)return;
+  const k=Number(km.value), p=Number(price.value);
+  if(!Number.isFinite(k)||!Number.isFinite(p)||k<0||p<0){invoiceMarkChanged();return;}
+  const i=invoiceTransportIndex();
+  if(k>0){
+   if(i>=0){rows[i].kogus=k;rows[i].uhikuhind=p;}
+   else if(!rows.some(r=>r.liik==='transport'))rows.push({teenuseId:'',nimi:'Transport',liik:'transport',kogus:k,uhik:'km',uhikuhind:p,soodustusProtsent:0,tooNr:''});
+  }else if(i>=0)rows.splice(i,1);
+  const rawKm=km.value,rawPrice=price.value;invoiceMarkChanged();renderLines();km.value=rawKm;price.value=rawPrice;
+ }
+ el('invoiceTransportKm').addEventListener('input',updateInvoiceTransport);
+ el('invoiceTransportPrice').addEventListener('input',updateInvoiceTransport);
  el('invoiceRefresh').addEventListener('click',loadInvoiceRegistry);
  el('invoiceNew').addEventListener('click',()=>edit(null));el('invoiceBack').addEventListener('click',openHome);el('invoiceAddLine').addEventListener('click',()=>addLine());
  el('invoiceLines').addEventListener('input',e=>{
