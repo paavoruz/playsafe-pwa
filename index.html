@@ -3669,6 +3669,7 @@ $('psDbCancel').onclick=()=>{$('psDbEditor').style.display='none';};
  <div style="background:white;border-radius:20px;max-width:560px;margin:20px auto;padding:20px;box-shadow:0 12px 40px #0003">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Saada arve</h2><button type="button" class="btn btnGray" id="psInvoiceMailClose">✕</button></div>
   <p id="psInvoiceMailInfo" style="font-size:13px;color:#666"></p>
+
   <label>Saatja</label><input id="psInvoiceMailFrom" class="formInput" readonly style="margin:6px 0 12px">
   <label>Saaja</label><input id="psInvoiceMailTo" class="formInput" type="email" style="margin:6px 0 12px">
   <div style="padding:12px;background:#f6f2ff;border-radius:12px;margin:0 0 12px">
@@ -3681,7 +3682,8 @@ $('psDbCancel').onclick=()=>{$('psDbEditor').style.display='none';};
   <label>Teema</label><input id="psInvoiceMailSubject" class="formInput" style="margin:6px 0 12px">
   <label>Kirja sisu</label><textarea id="psInvoiceMailBody" class="formInput" rows="10" style="margin:6px 0 12px;width:100%;resize:vertical"></textarea>
   <div id="psInvoiceMailAttachment" style="display:flex;align-items:center;gap:12px;background:#f4f2f8;padding:12px;border-radius:10px;margin-bottom:12px"></div>
-  <div id="psInvoiceMailHistory" style="white-space:pre-wrap;font-size:13px;margin:12px 0"></div><button type="button" class="btn btnDark" id="psInvoiceMailSend" style="width:100%">Saada Gmailiga</button>
+  <div id="psInvoiceMailHistory" style="white-space:pre-wrap;font-size:13px;margin:12px 0"></div><style>#psInvoiceMailSend:disabled{background:#a6a6a6!important;color:#fff!important;opacity:1!important;cursor:not-allowed}</style><button type="button" class="btn btnDark" id="psInvoiceMailSend" style="width:100%">Saada Gmailiga</button>
+  <div id="psInvoiceMailProgress" role="status" aria-live="polite" style="font-size:13px;color:#2563eb;font-weight:600;text-align:center;margin-top:8px" hidden></div>
  </div>
 </div>
 <script>
@@ -4306,7 +4308,7 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   const gen=++mailGeneration;mailData=null;mailThread=null;mailHistory=[];mailSendId='';mailTemplates=[];mail('Template').replaceChildren(new Option('Laadin malle…',''));mail('Template').disabled=true;
   mail('Modal').style.display='block';mail('Send').disabled=true;mail('Reply').disabled=true;mail('New').checked=true;mail('Subject').readOnly=false;
   for(const k of ['From','To','Subject','Body'])mail(k).value='';
-  for(const k of ['Attachment','History','ThreadInfo'])mail(k).textContent='';mail('Info').textContent='Laadin arve andmeid…';
+  for(const k of ['Attachment','History','ThreadInfo'])mail(k).textContent='';mail('Progress').hidden=true;mail('Progress').textContent='';mail('Info').textContent='Laadin arve andmeid…';
   try{
    const p=await runScript('psArveKirjaEelvaade',[a.arveId]);if(gen!==mailGeneration)return;
    const h=await runScript('psArveSaatmisajalugu',[a.arveId]);if(gen!==mailGeneration)return;
@@ -4330,12 +4332,12 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   if(!mail('To').checkValidity()||!recipient||!subject||!body){alert('Kontrolli saajat, teemat ja kirja sisu.');return;}
   const a=invoiceCache.find(x=>x.arveId===mailData.arveId);const repeat=!!a?.saatmiseKuupaev||mailHistory.some(x=>x.status==='Saadetud');
   if(!confirm((repeat?'KORDUV SAATMINE: ':'')+'Saada arve nr '+mailData.nr+' aadressile '+recipient+'?'))return;
-  mailSendId=mailSendId||crypto.randomUUID();mailBusy=true;mail('Send').disabled=true;mail('Close').disabled=true;mail('Info').textContent='Saadan arvet…';
+  mailSendId=mailSendId||crypto.randomUUID();mailBusy=true;mail('Send').disabled=true;mail('Close').disabled=true;mail('Info').textContent='';mail('Progress').hidden=false;mail('Progress').textContent='Saadan arvet…';
   try{const r=await runScript('psSaadaArveGmailiga',[{arveId:mailData.arveId,sendId:mailSendId,recipient,subject,body,sendMode:mail('Reply').checked?'reply':'new',threadId:mail('Reply').checked?mailThread?.threadId:'',confirmResend:repeat}]);if(!r?.ok)throw new Error('Saatmise kinnitus puudub.');const sentNr=mailData.nr;
    ++mailGeneration;mail('Modal').style.display='none';mailData=null;mailThread=null;mailHistory=[];mailSendId='';
    const notice='Arve nr '+sentNr+' edukalt saadetud';
    try{openHome();window.scrollTo(0,0);await loadInvoiceRegistry();}catch(refreshError){console.error(refreshError);el('invoiceRegistryStatus').textContent='Arve saadetud, kuid registri värskendamine ebaõnnestus.';}
-   if(r.warning){alert(notice+'. '+r.warning);}else{toast(notice);const t=el('toast');t.style.background='#16794b';clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.style.display='none';t.style.background='';},3000);}}catch(err){mail('Info').textContent='Saatmine ei ole kinnitatud: '+err.message+' Kontrolli Gmaili enne uut katset.';}finally{mailBusy=false;mail('Close').disabled=false;}
+   if(r.warning){alert(notice+'. '+r.warning);}else{toast(notice);const t=el('toast');t.style.background='#16794b';clearTimeout(toast.timer);toast.timer=setTimeout(()=>{t.style.display='none';t.style.background='';},3000);}}catch(err){mail('Info').textContent='Saatmine ei ole kinnitatud: '+err.message+' Kontrolli Gmaili enne uut katset.';}finally{mail('Progress').hidden=true;mail('Progress').textContent='';mailBusy=false;mail('Close').disabled=false;}
  };
  el('invoiceSearch').addEventListener('input',renderInvoiceRows);
  el('invoiceFilters').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-invoice-create')){el('invoiceCreateMenu').hidden=!el('invoiceCreateMenu').hidden;if(el('invoiceCreateMenu').hidden)el('invoiceQuoteImport').style.display='none';return;}invoiceFilter=b.dataset.invoiceFilter;renderInvoiceRows()});
