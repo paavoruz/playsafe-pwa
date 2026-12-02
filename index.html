@@ -738,7 +738,9 @@ const SCRIPT_ID =
 "AKfycbxaB2LDck7cQBhwVrevU3_3NbiIlCck9qieD-26Z6jlzcDC0nQJ8SviTh5TPaxd_Ci05A";
 
 const SCOPES =
-"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.settings.basic https://www.googleapis.com/auth/script.external_request";
+"https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/gmail.settings.basic https://www.googleapis.com/auth/script.external_request https://www.googleapis.com/auth/script.container.ui https://www.googleapis.com/auth/script.scriptapp";
+const PS_REQUIRED_SCOPES=SCOPES.split(/\s+/);
+function psMissingScopes(scope){const granted=new Set(String(scope||"").split(/\s+/));return PS_REQUIRED_SCOPES.filter(x=>!granted.has(x));}
 
 const DEFAULT_TYPES = [
 "Kombineeritud mänguvahend","Kiik","Liumägi","Ronimisvahend",
@@ -879,6 +881,7 @@ async function clearSavedToken(){
  try{
   await setMeta("googleAccessToken",null);
   await setMeta("googleAccessTokenExpiresAt",null);
+  await setMeta("googleAccessTokenScopes",null);
  }catch(e){console.warn(e)}
 }
 
@@ -888,7 +891,8 @@ async function restoreSavedToken(){
   const expiresAt=Number(await getMeta("googleAccessTokenExpiresAt")||0);
 
   // Väike 60 s varu, et kohe aeguvat tokenit mitte kasutada.
-  if(saved&&expiresAt>Date.now()+60000){
+  const scopes=await getMeta("googleAccessTokenScopes");
+  if(saved&&expiresAt>Date.now()+60000&&!psMissingScopes(scopes).length){
    accessToken=saved;
    psTokenExpiresAt=expiresAt;
    $("authBox").style.display="none";
@@ -903,7 +907,7 @@ async function restoreSavedToken(){
 // GIS OAuth token flow. Google ei väljasta brauseri PWA-le refresh token'it.
 // prompt:"" võib töötada olemasoleva Google'i sessiooniga, kuid brauser võib
 // taustal avatava autentimisakna blokeerida. Sel juhul tuleb kasutajal vajutada nuppu.
-function getToken(){
+function getToken(forceConsent=false){
  if(psTokenRequest)return psTokenRequest;
  psLastAuthAttempt=Date.now();
  psTokenRequest=new Promise((resolve,reject)=>{
@@ -918,18 +922,26 @@ function getToken(){
    if(error)reject(error);else resolve(value);
   }
   tokenClient.callback=async r=>{
+   if(settled)return;
    if(r.error)return finish(new Error(r.error_description||r.error));
+   const missing=psMissingScopes(r.scope);
+   if(!r.access_token||missing.length){
+    await clearSavedToken();
+    $("authBox").style.display="block";
+    return finish(new Error("Google ei andnud kõiki õigusi: "+missing.map(x=>x.split('/').pop()).join(', ')+". Vajuta Google’i ühendamise nuppu ja kinnita kõik õigused."));
+   }
    accessToken=r.access_token;
    psTokenExpiresAt=Date.now()+Math.max(0,Number(r.expires_in||3600))*1000;
    try{
     await setMeta("googleAccessToken",accessToken);
     await setMeta("googleAccessTokenExpiresAt",psTokenExpiresAt);
+    await setMeta("googleAccessTokenScopes",r.scope);
    }catch(e){console.warn(e)}
    $("authBox").style.display="none";
    finish(null,accessToken);
   };
   tokenClient.error_callback=e=>finish(new Error("Google'i autoriseerimine vajab kasutaja kinnitust ("+(e?.type||"aken blokeeritud")+")."));
-  try{tokenClient.requestAccessToken({prompt:""})}catch(e){finish(e)}
+  try{tokenClient.requestAccessToken({prompt:forceConsent?"consent":"",include_granted_scopes:true})}catch(e){finish(e)}
  }).finally(()=>{psTokenRequest=null});
  return psTokenRequest;
 }
@@ -937,7 +949,8 @@ function getToken(){
 async function ensureToken(){
  if(accessToken && psTokenExpiresAt>Date.now()+60000)return accessToken;
  if(accessToken)await clearSavedToken();
- return getToken();
+ $("authBox").style.display="block";
+ throw new Error("Google’i ühendus vajab kinnitamist. Vajuta Google’i ühendamise nuppu.");
 }
 
 async function runScript(fn,parameters=[]){
@@ -3057,7 +3070,7 @@ $("syncButton").onclick=synchronize;
 $("googleButton").onclick=async()=>{
  try{
   hideError();
-  await getToken();
+  await getToken(true);
   await synchronize();
  }catch(e){
   showError("Google'i ühenduse viga: "+e.message);
@@ -3306,9 +3319,9 @@ async function start(){
   // Taasta eelmine veel kehtiv Google access token, kui see on olemas.
   // Ka aegunud tokeni korral proovitakse olemasoleva Google'i sessiooniga uuesti.
   const psTokenRestored=await restoreSavedToken();
-  $("authBox").style.display="none";
-  // Käivitamisel sünkroniseeri automaatselt; ära ava Google OAuth akent taustal.
-  if(navigator.onLine)void synchronize();
+  $("authBox").style.display=psTokenRestored?"none":"block";
+  // Käivitamisel sünkroniseeri ainult kontrollitud tokeniga.
+  if(navigator.onLine&&psTokenRestored)void synchronize();
 
   if(navigator.onLine&&!ready){
    showError("Google'i sisselogimisteenust ei õnnestunud laadida.");
