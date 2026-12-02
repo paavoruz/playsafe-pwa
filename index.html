@@ -3651,7 +3651,8 @@ $('psDbCancel').onclick=()=>{$('psDbEditor').style.display='none';};
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Saada pakkumine</h2><button type="button" class="btn btnGray" id="psMailClose">✕</button></div>
   <p id="psMailInfo" style="font-size:13px;color:#666"></p>
   <label>Saatja</label><input id="psMailFrom" class="formInput" readonly style="margin:6px 0 12px">
-  <label>Saaja</label><input id="psMailTo" class="formInput" type="email" style="margin:6px 0 12px">
+  <label>Saaja</label><input id="psMailTo" class="formInput" type="text" inputmode="email" placeholder="Aadressid koma või semikooloniga" style="margin:6px 0 12px">
+  <details id="psMailCopies" style="margin-bottom:12px"><summary style="color:#2563eb;cursor:pointer">Cc · Bcc</summary><label>Cc – koopia</label><input id="psMailCc" class="formInput" type="text" inputmode="email" style="margin:6px 0 12px"><label>Bcc – pimekoopia</label><input id="psMailBcc" class="formInput" type="text" inputmode="email" style="margin:6px 0 12px"></details>
   <div style="padding:12px;background:#f6f2ff;border-radius:12px;margin:0 0 12px">
    <div style="font-weight:650;margin-bottom:8px">Saatmisviis</div>
    <label style="display:block;margin-bottom:8px"><input type="radio" name="psMailMode" id="psMailReply" value="reply"> Vasta algsele Gmaili päringule</label>
@@ -3671,7 +3672,8 @@ $('psDbCancel').onclick=()=>{$('psDbEditor').style.display='none';};
   <p id="psInvoiceMailInfo" style="font-size:13px;color:#666"></p>
 
   <label>Saatja</label><input id="psInvoiceMailFrom" class="formInput" readonly style="margin:6px 0 12px">
-  <label>Saaja</label><input id="psInvoiceMailTo" class="formInput" type="email" style="margin:6px 0 12px">
+  <label>Saaja</label><input id="psInvoiceMailTo" class="formInput" type="text" inputmode="email" placeholder="Aadressid koma või semikooloniga" style="margin:6px 0 12px">
+  <details id="psInvoiceMailCopies" style="margin-bottom:12px"><summary style="color:#2563eb;cursor:pointer">Cc · Bcc</summary><label>Cc – koopia</label><input id="psInvoiceMailCc" class="formInput" type="text" inputmode="email" style="margin:6px 0 12px"><label>Bcc – pimekoopia</label><input id="psInvoiceMailBcc" class="formInput" type="text" inputmode="email" style="margin:6px 0 12px"></details>
   <div style="padding:12px;background:#f6f2ff;border-radius:12px;margin:0 0 12px">
    <div style="font-weight:650;margin-bottom:8px">Saatmisviis</div>
    <label style="display:block;margin-bottom:8px"><input type="radio" name="psInvoiceMailMode" id="psInvoiceMailReply" value="reply"> Vasta seotud Gmaili päringule</label>
@@ -3725,7 +3727,7 @@ async function psOpenMail(nr){
  $('psMailModal').style.display='block';
  $('psMailInfo').textContent='Laadin pakkumise andmeid…';
  $('psMailFrom').value='info@playsafe.ee';
- $('psMailTo').value='';
+ $('psMailTo').value='';$('psMailCc').value='';$('psMailBcc').value='';$('psMailCopies').open=false;
  $('psMailSubject').value='';
  $('psMailBody').value='';
  $('psMailAttachment').textContent='';
@@ -3754,7 +3756,7 @@ async function psOpenMail(nr){
    psMailCurrentThread=link?.threadId||'';
    if(psMailCurrentThread){
     const emailOf=x=>(String(x||'').match(/<([^<>]+)>/)?.[1]||String(x||'')).trim().toLowerCase();
-    if(emailOf(link.saatja)===emailOf($('psMailTo').value) && link.teema){
+    if(emailOf(link.saatja)===emailOf($('psMailTo').value.split(/[;,]/)[0]) && link.teema){
      psMailOriginalSubject=link.teema;
      $('psMailReply').disabled=false;
      $('psMailReply').checked=true;
@@ -3775,18 +3777,34 @@ async function psOpenMail(nr){
  }
 }
 $('psMailClose').onclick=()=>$('psMailModal').style.display='none';
+function psValidateRecipients(data) {
+  const seen=new Set();
+  const parse=(value)=>{
+    const raw=String(value||'');
+    if(/[\r\n]/.test(raw))throw new Error('Aadress sisaldab reavahetust.');
+    return raw.split(/[;,]/).map(s=>s.trim()).filter(Boolean).filter(s=>{
+      if(!/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(s)||s.length>254)throw new Error('Vigane e-posti aadress: '+s);
+      const key=s.toLowerCase();if(seen.has(key))return false;seen.add(key);return true;
+    });
+  };
+  const to=parse(data.recipient),cc=parse(data.cc),bcc=parse(data.bcc);
+  if(!to.length||seen.size>30)throw new Error('Lisa 1–30 adressaati, vähemalt üks saaja.');
+  return {to,cc,bcc,headers:[...(cc.length?['Cc: '+cc.join(', ')]:[]),...(bcc.length?['Bcc: '+bcc.join(', ')]:[])],log:to.join(', ')+(cc.length?' | Cc: '+cc.join(', '):'')+(bcc.length?' | Bcc: '+bcc.join(', '):'')};
+}
+
 $('psMailSend').onclick=async()=>{
+ try{psValidateRecipients({recipient:$('psMailTo').value,cc:$('psMailCc').value,bcc:$('psMailBcc').value});}catch(e){alert(e.message);return;}
  const b=$('psMailSend');
  const sendMode=$('psMailReply').checked?'reply':'new';
  if(sendMode==='reply' && (!psMailCurrentThread || $('psMailReply').disabled)){
   showError('Algset Gmaili vestlust ei saa kasutada.');return;
  }
- if(!confirm('Kas saadad pakkumise '+(sendMode==='reply'?'vastusena algsele päringule':'uue kirjana')+' PDF-manusega aadressile '+$('psMailTo').value+'?'))return;
+ if(!confirm('Kas saadad pakkumise '+(sendMode==='reply'?'vastusena algsele päringule':'uue kirjana')+' PDF-manusega aadressile '+$('psMailTo').value+($('psMailCc').value?'\nCc: '+$('psMailCc').value:'')+($('psMailBcc').value?'\nBcc: '+$('psMailBcc').value:'')+'?'))return;
  b.disabled=true;b.textContent='Saadan...';
  try{
-  await runScript('psSaadaPakkumineGmailiga',[{nr:psMailCurrentNr,recipient:$('psMailTo').value,subject:$('psMailSubject').value,body:$('psMailBody').value,sendMode,threadId:sendMode==='reply'?psMailCurrentThread:''}]);
+  const sent=await runScript('psSaadaPakkumineMitmeleGmailiga',[{nr:psMailCurrentNr,recipient:$('psMailTo').value,cc:$('psMailCc').value,bcc:$('psMailBcc').value,subject:$('psMailSubject').value,body:$('psMailBody').value,sendMode,threadId:sendMode==='reply'?psMailCurrentThread:''}]);
   $('psMailModal').style.display='none';
-  toast('Pakkumine saadetud Gmailiga');
+  toast('Pakkumine saadetud Gmailiga');if(sent?.warning)alert(sent.warning);
   await crmLoadQuotes();
  }catch(e){showError('Saatmine ebaõnnestus: '+e.message);}
  finally{b.disabled=false;b.textContent='Saada Gmailiga';}
@@ -4311,8 +4329,8 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   const b=e.target.closest('[data-invoice-mail]');if(!b||mailBusy)return;
   const a=invoiceCache.find(x=>x.arveId===b.dataset.invoiceMail);if(!a)return;
   const gen=++mailGeneration;mailData=null;mailThread=null;mailHistory=[];mailSendId='';mailTemplates=[];mail('Template').replaceChildren(new Option('Laadin malle…',''));mail('Template').disabled=true;
-  mail('Modal').style.display='block';mail('Send').disabled=true;mail('Reply').disabled=true;mail('New').checked=true;mail('Subject').readOnly=false;
-  for(const k of ['From','To','Subject','Body'])mail(k).value='';
+  mail('Copies').open=false;mail('Modal').style.display='block';mail('Send').disabled=true;mail('Reply').disabled=true;mail('New').checked=true;mail('Subject').readOnly=false;
+  for(const k of ['From','To','Cc','Bcc','Subject','Body'])mail(k).value='';
   for(const k of ['Attachment','History','ThreadInfo'])mail(k).textContent='';mail('Progress').hidden=true;mail('Progress').textContent='';mail('Info').textContent='Laadin arve andmeid…';
   try{
    const p=await runScript('psArveKirjaEelvaade',[a.arveId]);if(gen!==mailGeneration)return;
@@ -4330,15 +4348,16 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
    const blocked=h.some(x=>['Saatmisel','Vajab kontrolli'].includes(x.status));mail('Send').disabled=blocked;mail('Info').textContent=blocked?'Varasem saatmine vajab Gmailis kontrollimist.':'Kontrolli saajat ja kirja enne saatmist.'+templateWarning;
   }catch(err){if(gen===mailGeneration)mail('Info').textContent='Laadimise viga: '+err.message;}
  });
- mail('To').oninput=()=>{if(mailThread){const addr=x=>(String(x||'').match(/<([^<>]+)>/)?.[1]||String(x||'')).trim().toLowerCase();const valid=addr(mail('To').value)===addr(mailThread.saatja);mail('Reply').disabled=!valid;if(!valid&&mail('Reply').checked){mail('New').checked=true;mailMode();}}};
+ mail('To').oninput=()=>{if(mailThread){const addr=x=>(String(x||'').match(/<([^<>]+)>/)?.[1]||String(x||'')).trim().toLowerCase();const valid=addr(mail('To').value.split(/[;,]/)[0])===addr(mailThread.saatja);mail('Reply').disabled=!valid;if(!valid&&mail('Reply').checked){mail('New').checked=true;mailMode();}}};
  mail('Send').onclick=async()=>{
   if(mailBusy||!mailData||mail('Send').disabled)return;
-  const recipient=mail('To').value.trim(),subject=mail('Subject').value.trim(),body=mail('Body').value.trim();
-  if(!mail('To').checkValidity()||!recipient||!subject||!body){alert('Kontrolli saajat, teemat ja kirja sisu.');return;}
+  const recipient=mail('To').value.trim(),cc=mail('Cc').value.trim(),bcc=mail('Bcc').value.trim(),subject=mail('Subject').value.trim(),body=mail('Body').value.trim();
+  if(!recipient||!subject||!body){alert('Kontrolli saajat, teemat ja kirja sisu.');return;}
+  try{psValidateRecipients({recipient,cc,bcc});}catch(e){alert(e.message);return;}
   const a=invoiceCache.find(x=>x.arveId===mailData.arveId);const repeat=!!a?.saatmiseKuupaev||mailHistory.some(x=>x.status==='Saadetud');
-  if(!confirm((repeat?'KORDUV SAATMINE: ':'')+'Saada arve nr '+mailData.nr+' aadressile '+recipient+'?'))return;
+  if(!confirm((repeat?'KORDUV SAATMINE: ':'')+'Saada arve nr '+mailData.nr+' aadressile '+recipient+(cc?'\nCc: '+cc:'')+(bcc?'\nBcc: '+bcc:'')+'?'))return;
   mailSendId=mailSendId||crypto.randomUUID();mailBusy=true;mail('Send').disabled=true;mail('Close').disabled=true;mail('Info').textContent='';mail('Progress').hidden=false;mail('Progress').textContent='Saadan arvet…';
-  try{const r=await runScript('psSaadaArveGmailiga',[{arveId:mailData.arveId,sendId:mailSendId,recipient,subject,body,sendMode:mail('Reply').checked?'reply':'new',threadId:mail('Reply').checked?mailThread?.threadId:'',confirmResend:repeat}]);if(!r?.ok)throw new Error('Saatmise kinnitus puudub.');const sentNr=mailData.nr;invoiceMailStates.set(mailData.arveId,'sent');renderInvoiceRows();
+  try{const r=await runScript('psSaadaArveGmailiga',[{arveId:mailData.arveId,sendId:mailSendId,recipient,cc,bcc,subject,body,sendMode:mail('Reply').checked?'reply':'new',threadId:mail('Reply').checked?mailThread?.threadId:'',confirmResend:repeat}]);if(!r?.ok)throw new Error('Saatmise kinnitus puudub.');const sentNr=mailData.nr;invoiceMailStates.set(mailData.arveId,'sent');renderInvoiceRows();
    ++mailGeneration;mail('Modal').style.display='none';mailData=null;mailThread=null;mailHistory=[];mailSendId='';
    const notice='Arve nr '+sentNr+' edukalt saadetud';
    try{openHome();window.scrollTo(0,0);await loadInvoiceRegistry();}catch(refreshError){console.error(refreshError);el('invoiceRegistryStatus').textContent='Arve saadetud, kuid registri värskendamine ebaõnnestus.';}
