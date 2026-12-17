@@ -756,6 +756,7 @@ let accessToken=null;
 let psTokenExpiresAt=0;
 let psTokenRequest=null;
 let psLastAuthAttempt=0;
+let psNeedsConsent=false;
 let tokenClient=null;
 let gisReady=false;
 let syncing=false;
@@ -926,10 +927,12 @@ function getToken(forceConsent=false){
    if(r.error)return finish(new Error(r.error_description||r.error));
    const missing=psMissingScopes(r.scope);
    if(!r.access_token||missing.length){
+    psNeedsConsent=true;
     await clearSavedToken();
     $("authBox").style.display="block";
     return finish(new Error("Google ei andnud kõiki õigusi: "+missing.map(x=>x.split('/').pop()).join(', ')+". Vajuta Google’i ühendamise nuppu ja kinnita kõik õigused."));
    }
+   psNeedsConsent=false;
    accessToken=r.access_token;
    psTokenExpiresAt=Date.now()+Math.max(0,Number(r.expires_in||3600))*1000;
    try{
@@ -948,7 +951,11 @@ function getToken(forceConsent=false){
 
 async function ensureToken(){
  if(accessToken && psTokenExpiresAt>Date.now()+60000)return accessToken;
+ if(psTokenRequest)return psTokenRequest;
  if(accessToken)await clearSavedToken();
+ if(navigator.onLine && gisReady && !psNeedsConsent && Date.now()-psLastAuthAttempt>60000){
+  try{return await getToken(false);}catch(e){console.warn("Google'i automaatne ühendamine ei õnnestunud",e);}
+ }
  $("authBox").style.display="block";
  throw new Error("Google’i ühendus vajab kinnitamist. Vajuta Google’i ühendamise nuppu.");
 }
@@ -982,6 +989,7 @@ try {
 
 if (res.status === 401) {
   await clearSavedToken();
+  $("authBox").style.display="block";
   throw new Error("Google'i sisselogimine aegus.");
 }
 
@@ -3070,7 +3078,7 @@ $("syncButton").onclick=synchronize;
 $("googleButton").onclick=async()=>{
  try{
   hideError();
-  await getToken(true);
+  await getToken(psNeedsConsent);
   await synchronize();
  }catch(e){
   showError("Google'i ühenduse viga: "+e.message);
@@ -3317,11 +3325,11 @@ async function start(){
   const ready=await waitGoogle();
 
   // Taasta eelmine veel kehtiv Google access token, kui see on olemas.
-  // Ka aegunud tokeni korral proovitakse olemasoleva Google'i sessiooniga uuesti.
+  // Aegunud tokeni korral proovitakse ühendust taastada järgmise API päringu ajal.
   const psTokenRestored=await restoreSavedToken();
   $("authBox").style.display=psTokenRestored?"none":"block";
-  // Käivitamisel sünkroniseeri ainult kontrollitud tokeniga.
-  if(navigator.onLine&&psTokenRestored)void synchronize();
+  // Käivitamisel proovi ühendust taastada; blokeeritud hüpikakna korral jääb nupp nähtavale.
+  if(navigator.onLine&&ready)void synchronize();
 
   if(navigator.onLine&&!ready){
    showError("Google'i sisselogimisteenust ei õnnestunud laadida.");
