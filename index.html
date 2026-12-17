@@ -359,7 +359,7 @@ body:has(#quoteView[style*="display: block"]) #newObjectButton{display:none!impo
 <body>
 
 <header class="header">
-  <div class="brand">PLAYSAFE</div>
+  <div class="brand">PLAYSAFE <button id="psDiagOpen" type="button" aria-label="Seaded" style="background:transparent;border:0;color:inherit;font-size:20px;cursor:pointer">⚙</button></div>
   <h1 id="pageTitle">Register</h1>
   <div id="headerActions" class="headerActions">
     <button id="openQuotesButton" class="headerAction headerActionQuote" type="button" aria-label="Pakkumised" title="Pakkumised"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h7l5 5V21H7a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2Z"/><path d="M14 2.5V8h5M9 12h6M9 16h6"/></svg><span>HP</span></button>
@@ -368,7 +368,7 @@ body:has(#quoteView[style*="display: block"]) #newObjectButton{display:none!impo
     <button id="openSitesButton" class="headerAction headerActionIcon" type="button" title="Väljakud" aria-label="Väljakud"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg><span>Väljakud</span></button>
     <button id="newObjectButton" class="headerAction headerActionAdd" type="button" aria-label="Uus objekt" title="Uus objekt">+</button>
   </div>
-</header>
+</header><dialog id="psDiagDialog" style="width:min(420px,90vw);max-height:85vh;overflow:auto;border:1px solid #ddd;border-radius:18px;padding:18px;color:#222;background:white"><div style="display:flex;justify-content:space-between;align-items:center"><strong>Ühenduste seaded</strong><button id="psDiagClose" class="btn btnGray" type="button">✕</button></div><p class="muted">Kontrolli teenuseid ilma registrit muutmata või kirju saatmata.</p><div id="psDiagRows" aria-live="polite"></div><p id="psDiagNote" class="muted" aria-live="polite"></p><button id="psDiagCheck" class="btn btnGray" type="button">Kontrolli ühendusi</button> <button id="psDiagRestore" class="btn btnDark" type="button">Taasta Google'i ühendus</button><p class="muted">Ootel fotod ja andmed säilivad. AI test kasutab väikest tasulist päringut.</p></dialog>
 
 <main class="content">
 
@@ -3068,6 +3068,16 @@ function toast(message){
  clearTimeout(toast.timer);
  toast.timer=setTimeout(()=>t.style.display="none",3000);
 }
+
+
+const psDiagLabels={auth:"Google'i autentimine",script:"Apps Script",sheets:"Google Sheets",drive:"Google Drive",gmail:"Gmail – lugemine",sender:"Gmail – saatja seadistus",ai:"OpenAI – analüüs"};
+function psDiagRender(states={}){const root=$("psDiagRows");root.replaceChildren();Object.entries(psDiagLabels).forEach(([id,label])=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #eee';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=states[id]||'Kontrollimata';b.style.color=states[id]==='Korras'?'#18794e':states[id]==='Viga'?'#b42318':'#666';row.append(a,b);root.append(row);});}
+$("psDiagOpen").onclick=()=>{psDiagRender();$("psDiagNote").textContent='';$("psDiagDialog").showModal();};
+$("psDiagClose").onclick=()=>$("psDiagDialog").close();
+let psDiagBusy=false;
+async function psDiagRun(restore){if(psDiagBusy)return;psDiagBusy=true;const states={};const note=$("psDiagNote");$("psDiagCheck").disabled=$("psDiagRestore").disabled=true;psDiagRender();note.textContent='Kontrollin…';try{if(restore){await getToken(true);}else if(!accessToken||psTokenExpiresAt<=Date.now()+60000){throw Error('Google’i ühendus vajab taastamist.');}states.auth='Korras';psDiagRender(states);const r=await runScript('psUhenduDiagnostika');if(!Array.isArray(r?.checks))throw Error('Diagnostika vastus puudub.');states.script='Korras';r.checks.forEach(c=>{if(Object.hasOwn(psDiagLabels,c.id))states[c.id]=c.ok?'Korras':'Viga';});note.textContent='Kontroll lõpetatud. Saatmist ennast ei testitud.';}catch(e){states[states.auth?'script':'auth']='Viga';note.textContent='Kontroll ebaõnnestus. Vajadusel taasta Google’i ühendus või kontrolli Apps Scripti versiooni.';}finally{psDiagRender(states);psDiagBusy=false;$("psDiagCheck").disabled=$("psDiagRestore").disabled=false;updateConnection();}}
+$("psDiagCheck").onclick=()=>psDiagRun(false);
+$("psDiagRestore").onclick=()=>psDiagRun(true);
 
 $("searchInput").oninput=renderObjects;
 document.querySelectorAll("#objectFilters .objectFilter").forEach(b=>{
