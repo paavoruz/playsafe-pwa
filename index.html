@@ -538,6 +538,14 @@ body:has(#listView:not([style*="display: none"])) .psHeaderRight{bottom:12px;gap
 }
 .header .psHeaderRight #psHeaderRevenue{background:#f8f3ff;color:#40265f;opacity:1;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;-webkit-font-smoothing:auto}
 .header .psHeaderRight #psHeaderRevenue strong{font-weight:700;color:#40265f}
+</style><style>
+body:has(#listView:not([style*="display: none"])) .header{min-height:calc(116px + env(safe-area-inset-top))}
+body:has(#listView:not([style*="display: none"])) .psHeaderRight{bottom:12px;gap:7px}
+body:has(#listView:not([style*="display: none"])) .psHeaderRight #psHeaderRevenue{display:grid;grid-template-columns:auto 16px;grid-template-rows:auto auto;column-gap:7px;row-gap:2px;justify-content:end;align-items:center;background:transparent;border:0;box-shadow:none;padding:0 3px;color:#40265f;text-align:right;border-radius:0}
+#psHeaderRevenueYear{grid-column:1 / -1;grid-row:1;font-size:10px;font-weight:400;text-align:right;padding-right:23px}
+.header .psHeaderRight #psHeaderRevenue strong{grid-column:1;grid-row:2;font-size:19px;line-height:1.15;font-weight:750;letter-spacing:-.4px}
+.header .psHeaderRight #psHeaderRevenue svg{grid-column:2;grid-row:2;width:16px;height:16px}
+@media(max-width:360px){.header .psHeaderRight #psHeaderRevenue strong{font-size:16px}}
 </style></head>
 
 <body>
