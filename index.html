@@ -446,6 +446,41 @@ body:has(#invoiceView[style*="display: block"]) .brand{margin-bottom:2px}
 #invoiceView #invoiceBack{margin-bottom:6px!important}
 #invoiceView #invoiceEditor>.card{margin-top:8px!important}
 </style>
+<style id="psQuoteIOS9">
+body:has(#quoteView[style*="display: block"]) .header{padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:9px}
+body:has(#quoteView[style*="display: block"]) #pageTitle{font-size:27px}
+body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
+#quoteView .card{padding:10px;border-radius:14px;box-shadow:none}
+#quoteView .btn{font-size:13px;padding:9px 10px;min-height:40px;border-radius:10px}
+#quoteView .formInput{box-sizing:border-box;min-width:0;max-width:100%;width:100%;padding:8px 10px;min-height:40px;font-size:16px;border-radius:10px}
+#quoteView .formInput[type=date]{appearance:none;-webkit-appearance:none;display:block}
+#quoteView .formLabel{font-size:11px;margin:0 0 3px 1px}
+#quoteView .formGroup{margin-bottom:0;min-width:0}
+#quoteView .formGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#quoteView .detailTitle{font-size:19px;margin:0 0 10px}
+#quoteView .quoteServiceGroup{margin:5px 0;border-radius:12px}
+#quoteView .quoteServiceGroupHeader{padding:8px 10px}
+#quoteView .quoteServiceGroupTitle{font-size:15px}
+#quoteView .quoteServiceGroupMeta{font-size:11px}
+#quoteView .quoteServiceGroupBody{padding:0 5px 5px}
+#quoteView .quoteService{padding:8px;gap:8px;border-radius:10px;margin-bottom:5px}
+#quoteView .quoteServiceVolume{font-size:14px}
+#quoteView .quoteServiceSub,#quoteView .quoteServiceDesc{font-size:11px;line-height:1.25;margin-top:2px}
+#quoteView .quoteServiceDefaultPrice{font-size:12px;margin-top:3px}
+#quoteView .quoteTotals{padding:10px 12px;margin-top:8px;border-radius:14px}
+#quoteView .quoteTotalRow{padding:5px 0;font-size:14px}
+#quoteView .quoteGrand{font-size:18px}
+#quoteView .quoteActions{gap:5px;margin-top:8px}
+#quoteView .quoteActions .btn{font-size:12px;padding:8px 4px;min-width:0}
+
+#quoteCreatePanel .formGroup{margin-bottom:7px;min-width:0}
+#quoteCreatePanel .formGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#quoteCreatePanel .formGroup:has(#quoteCustomer),#quoteCreatePanel .formGroup:has(#quoteObject),#quoteCreatePanel .formGroup:has(#quoteEmail){grid-column:1/-1}
+#quoteCreatePanel .workTitle{font-size:16px;margin:5px 0}
+#quoteTransportPreview:empty{display:none}
+#quoteView #quoteSearch{margin:8px 0!important}
+#quoteView #psBackToQuotes{margin:4px 0 6px!important}
+</style>
 </head>
 
 <body>
@@ -643,7 +678,7 @@ body:has(#invoiceView[style*="display: block"]) .brand{margin-bottom:2px}
       </div>
       <div class="formGroup" style="margin-bottom:0">
         <label class="formLabel" for="quoteTransportPrice">Hind, €/km</label>
-        <input id="quoteTransportPrice" class="formInput" type="number" min="0" step="0.01" inputmode="decimal" value="0.50">
+        <input id="quoteTransportPrice" class="formInput" type="text" inputmode="decimal" pattern="[0-9]+([,.][0-9]{1,2})?" required value="0,50">
       </div>
     </div>
     <div class="muted" id="quoteTransportPreview" style="margin-top:10px"></div>
@@ -2588,7 +2623,7 @@ function calculateQuote(){
   net+=row-discount;
  }
  const transportKm=Math.max(0,Number($("quoteTransportKm")?.value||0));
- const transportKmHind=Math.max(0,Number($("quoteTransportPrice")?.value||0));
+ const transportKmHind=Math.max(0,Number(($("quoteTransportPrice")?.value||"0").replace(",",".")));
  const transportSumma=transportKm*transportKmHind;
  net+=transportSumma;
  beforeDiscount+=transportSumma;
@@ -2813,7 +2848,7 @@ function psQuoteResetEdit(){
  if(!psQuoteEdit)return;
  psQuoteEdit=null;$('psQuoteEditBanner').style.display='none';$('saveQuote').textContent='Salvesta pakkumine';
  ['quoteCustomer','quoteRegCode','quoteBillingAddress','quoteContact','quotePhone','quoteEmail','quoteObject','quoteAddress','quoteFieldType'].forEach(id=>$(id).value='');
- $('quoteDate').value=localDateISO();$('quoteTransportKm').value='0';$('quoteTransportPrice').value='0.50';selectedQuoteServices.clear();quoteServiceValues.clear();renderQuoteServices();
+ $('quoteDate').value=localDateISO();$('quoteTransportKm').value='0';$('quoteTransportPrice').value='0,50';selectedQuoteServices.clear();quoteServiceValues.clear();renderQuoteServices();
 }
 async function psQuotePrefill(nr,edit){
  if(psQuotePrefillBusy)return;psQuotePrefillBusy=true;
@@ -2826,7 +2861,7 @@ async function psQuotePrefill(nr,edit){
   if(!Array.from($('quoteFieldType').options).some(o=>o.value===q.valjakuTyyp)||!Array.from($('quoteAssessment').options).some(o=>o.value===q.hindamisliik))throw new Error('Varasem väljaku tüüp või hindamisliik ei ole enam valikus.');
   psQuoteResetEdit();crmSwitchTab(false);psAiPendingThread='';
   psQuoteEdit={nr,edit,token:q.token};
-  const fields={quoteCustomer:q.tellija,quoteRegCode:q.registrikood,quoteBillingAddress:q.arveAadress,quoteContact:q.kontaktisik,quotePhone:q.telefon,quoteEmail:q.email,quoteObject:q.objekt,quoteAddress:q.aadress,quoteFieldType:q.valjakuTyyp,quoteAssessment:q.hindamisliik,quoteTransportKm:q.transportKm,quoteTransportPrice:q.transportKmHind,quoteDate:localDateISO()};
+  const fields={quoteCustomer:q.tellija,quoteRegCode:q.registrikood,quoteBillingAddress:q.arveAadress,quoteContact:q.kontaktisik,quotePhone:q.telefon,quoteEmail:q.email,quoteObject:q.objekt,quoteAddress:q.aadress,quoteFieldType:q.valjakuTyyp,quoteAssessment:q.hindamisliik,quoteTransportKm:q.transportKm,quoteTransportPrice:Number(q.transportKmHind??0.5).toFixed(2).replace(".",","),quoteDate:localDateISO()};
   Object.entries(fields).forEach(([id,value])=>$(id).value=value??'');
   selectedQuoteServices.clear();quoteServiceValues.clear();q.teenused.forEach(t=>{const id=String(t.id);selectedQuoteServices.add(id);quoteServiceValues.set(id,{kogus:Number(t.kogus),uhikuhind:Number(t.uhikuhind),soodustusRakendub:!!t.soodustusRakendub,soodustusProtsent:Number(t.soodustusProtsent||0)});});
   $('psQuoteEditBanner').textContent=edit?'Muuda '+nr+' · V'+(q.versioon+1):'Uus pakkumine · aluseks '+nr;$('psQuoteEditBanner').style.display='block';$('saveQuote').textContent=edit?'Salvesta uus versioon':'Salvesta uus pakkumine';renderQuoteServices();$('quoteCreatePanel').scrollIntoView({block:'start'});
@@ -2949,8 +2984,9 @@ async function saveQuote(){
  if(!tellija){toast("Sisesta tellija");return}
  if(!objekt){toast("Sisesta objekt");return}
  if(!valjakuTyyp){toast("Vali väljaku tüüp");return}
+ if(!$("quoteTransportPrice").validity.valid||!$("quoteTransportKm").validity.valid){toast("Kontrolli transpordi kogust ja hinda");return;}
  const transportKm=Math.max(0,Number($("quoteTransportKm")?.value||0));
- const transportKmHind=Math.max(0,Number($("quoteTransportPrice")?.value||0));
+ const transportKmHind=Math.max(0,Number(($("quoteTransportPrice")?.value||"0").replace(",",".")));
  if(!selectedQuoteServices.size && transportKm*transportKmHind<=0){
   toast("Vali vähemalt üks teenus või sisesta transport");
   return;
@@ -3046,7 +3082,7 @@ async function saveQuote(){
   $("quoteFieldType").value="";
   $("quoteAddress").value="";
   $("quoteTransportKm").value="0";
-  $("quoteTransportPrice").value="0.50";
+  $("quoteTransportPrice").value="0,50";
   $("quoteTransportPreview").textContent="";
   renderQuoteServices();
  }catch(e){
@@ -3063,6 +3099,7 @@ $("openQuotesButton").onclick=openQuotes;
 
 $("quoteTransportKm").oninput=calculateQuote;
 $("quoteTransportPrice").oninput=calculateQuote;
+$("quoteTransportPrice").onblur=()=>{const p=$("quoteTransportPrice");if(p.validity.valid)p.value=Number(p.value.replace(",",".")).toFixed(2).replace(".",",");calculateQuote();};
 $("quoteAddress").oninput=calculateQuote;
 $("reloadPrices").onclick=async()=>{
  try{
