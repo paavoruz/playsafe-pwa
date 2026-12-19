@@ -507,13 +507,23 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
 #objectModal .psObjActions{display:grid;grid-template-columns:3fr 2fr;gap:8px;align-items:stretch}
 #objectModal .psObjActions #saveNewObject,#objectModal .psObjActions #cancelNewObject{width:100%;margin:0;min-height:44px;padding:8px;font-size:15px}
 #objectModal .modal{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)}
-</style><style>#objectList .objectCard.psHomeReadyCompact{padding:7px 9px;min-height:40px;display:flex;align-items:center}#objectList .psHomeReadyCompact .psHomeTop{width:100%;margin:0;align-items:center}#objectList .psHomeReadyCompact .objectName{margin:0}</style></head>
+</style><style>#objectList .objectCard.psHomeReadyCompact{padding:7px 9px;min-height:40px;display:flex;align-items:center}#objectList .psHomeReadyCompact .psHomeTop{width:100%;margin:0;align-items:center}#objectList .psHomeReadyCompact .objectName{margin:0}</style><style>
+.header .psHeaderSync{display:none}
+body:has(#listView:not([style*="display: none"])) .header .psHeaderSync{display:flex;position:absolute;right:14px;bottom:15px;gap:5px;padding:0;margin:0;background:transparent;border:0;box-shadow:none;max-width:52%;align-items:center}
+.header .psHeaderSync .connection{font-size:10px;line-height:1.15;padding:6px 7px;border-radius:20px;background:#ffffffa8;text-align:center;min-width:0}
+.header .psHeaderSync #syncButton{font-size:11px;padding:7px 8px;white-space:nowrap;border-radius:20px;background:#ffffffa8;color:#513577;flex-shrink:0}
+body:has(#listView:not([style*="display: none"])) #pageTitle{max-width:46%}
+@media(max-width:360px){.header .psHeaderSync #syncButton{font-size:10px;padding:6px}.header .psHeaderSync .connection{font-size:9px;padding:5px}}
+</style></head>
 
 <body>
 
 <header class="header">
   <div class="brand">PLAYSAFE <button id="psDiagOpen" type="button" aria-label="Seaded" style="background:transparent;border:0;color:inherit;font-size:20px;cursor:pointer">⚙</button></div>
-  <h1 id="pageTitle">Register</h1>
+  <h1 id="pageTitle">Register</h1><div class="statusCard psHeaderSync">
+    <div id="connectionStatus" class="connection">Kontrollin...</div>
+    <button id="syncButton" aria-label="Sünkroniseeri" class="btn btnGray">↻ Sünkroniseeri</button>
+  </div>
   <div id="headerActions" class="headerActions">
     <button id="openQuotesButton" class="headerAction headerActionQuote" type="button" aria-label="Pakkumised" title="Pakkumised"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h7l5 5V21H7a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2Z"/><path d="M14 2.5V8h5M9 12h6M9 16h6"/></svg><span>HP</span></button>
     <button id="openInvoicesButton" class="headerAction headerActionIcon" type="button" aria-label="Arved" title="Arved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h12v19l-3-2-3 2-3-2-3 2Z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Arved</span></button>
@@ -534,10 +544,7 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
     <button type="button" class="objectFilter" data-status="Valmis" aria-pressed="false" title="Valmis" aria-label="Valmis"><span class="filterDot dotReady"></span> <span class="filterCount" id="countReady">0</span></button>
   </div>
 
-  <div class="statusCard">
-    <div id="connectionStatus" class="connection">Kontrollin...</div>
-    <button id="syncButton" class="btn btnGray">↻ Sünkroniseeri</button>
-  </div>
+  
 
   <div id="syncInfo" class="syncInfo"></div>
 
