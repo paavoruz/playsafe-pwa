@@ -507,7 +507,7 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
 #objectModal .psObjActions{display:grid;grid-template-columns:3fr 2fr;gap:8px;align-items:stretch}
 #objectModal .psObjActions #saveNewObject,#objectModal .psObjActions #cancelNewObject{width:100%;margin:0;min-height:44px;padding:8px;font-size:15px}
 #objectModal .modal{max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px)}
-</style></head>
+</style><style>#objectList .objectCard.psHomeReadyCompact{padding:7px 9px;min-height:40px;display:flex;align-items:center}#objectList .psHomeReadyCompact .psHomeTop{width:100%;margin:0;align-items:center}#objectList .psHomeReadyCompact .objectName{margin:0}</style></head>
 
 <body>
 
@@ -1250,6 +1250,14 @@ function renderObjects(){
  }
 
  list.forEach(o=>{
+  if(objectStatus(o)==="Valmis"){
+    const d=document.createElement("div");
+    d.className="card objectCard objectCardReady psHomeReadyCompact";
+    d.innerHTML=`<div class="psHomeTop"><div class="psHomeNr">${esc(o.nr)}</div><div class="objectName" title="${esc(objectName(o))}">${esc(objectName(o))}</div><span class="objectStatusBadge objectStatusReady">Valmis</span></div>`;
+    d.onclick=()=>showObject(o);
+    $("objectList").appendChild(d);
+    return;
+  }
   const contact=psHomeContact(o);
   const phone=String(contact?.telefon||'').trim();
   const dial=/^\+?[\d ()-]+$/.test(phone)?phone.replace(/[^+\d]/g,''):'';
