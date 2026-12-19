@@ -403,6 +403,49 @@ body:has(#listView:not([style*="display: none"])) .brand{margin-bottom:2px}
 #listView .psHomeNav .objectMapsLink,#listView .psHomeNav .objectTeslaButton{width:44px;height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;background:#ffffffdf;border:1px solid #dcd7e4;border-radius:11px;font-size:10px;font-weight:650;color:#44394f;padding:3px}
 #listView .psHomeNav .objectTeslaButton svg{fill:#e82127;width:22px;height:22px}#listView .psHomeNav .objectMapsLink svg{width:21px;height:21px;color:#2873c7}
 </style>
+<style id="psInvoiceIOS8">
+body:has(#invoiceView[style*="display: block"]) .header{padding-top:calc(7px + env(safe-area-inset-top));padding-bottom:9px}
+body:has(#invoiceView[style*="display: block"]) #pageTitle{font-size:27px}
+body:has(#invoiceView[style*="display: block"]) .brand{margin-bottom:2px}
+#invoiceView .card{padding:10px;border-radius:14px;box-shadow:none}
+#invoiceView .btn{font-size:13px;padding:9px 10px;min-height:40px;border-radius:10px}
+#invoiceView .formInput{box-sizing:border-box;min-width:0;max-width:100%;width:100%;padding:8px 10px;min-height:40px;font-size:16px;border-radius:10px}
+#invoiceView .formInput[type=date]{appearance:none;-webkit-appearance:none;display:block}
+#invoiceView .formLabel{font-size:11px;margin:0 0 3px 1px}
+#invoiceView .formGroup{margin-bottom:0;min-width:0}
+#invoiceView .formGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#invoiceView .psInvoiceCustomerGrid>div:nth-child(1),#invoiceView .psInvoiceCustomerGrid>div:nth-child(4),#invoiceView .psInvoiceCustomerGrid>div:nth-child(5),#invoiceView .psInvoiceCustomerGrid>div:nth-child(6){grid-column:1/-1}
+#invoiceView .psInvoiceCustomerGrid>div:nth-child(2){align-self:end}
+#invoiceView .psInvoiceCustomerGrid>div:nth-child(2):has(#invoiceRegistryResults:not(:empty)){grid-column:1/-1}
+#invoiceView .detailTitle{font-size:19px;margin:0 0 10px}
+#invoiceView #invoiceCreateMenu{padding:0;background:transparent;border:0;box-shadow:none}
+.psInvoiceQuickActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#invoiceView .psInvoiceQuickActions .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;padding:6px 2px;min-height:48px;white-space:nowrap;margin:0}
+.psInvoiceQuickActions .btn span{font-size:19px;line-height:1}
+#invoiceReserveStatus:empty,#invoiceTransportPreview:empty{display:none}
+#invoiceView #invoiceSummary{padding:10px 12px!important;margin-top:4px!important}
+#invoiceView #invoiceSearch{margin:8px 0!important}
+#invoiceView .quoteServiceGroup{margin:5px 0;border-radius:12px}
+#invoiceView .quoteServiceGroupHeader{padding:8px 10px}
+#invoiceView .quoteServiceGroupTitle{font-size:15px}
+#invoiceView .quoteServiceGroupMeta{font-size:11px}
+#invoiceView .quoteServiceGroupBody{padding:0 5px 5px}
+#invoiceView .quoteService{padding:8px;gap:8px;border-radius:10px;margin-bottom:5px}
+#invoiceView .quoteServiceVolume{font-size:14px}
+#invoiceView .quoteServiceSub,#invoiceView .quoteServiceDesc{font-size:11px;line-height:1.25;margin-top:2px}
+#invoiceView .quoteServiceDefaultPrice{font-size:12px;margin-top:3px}
+#invoiceView .invoiceLine{padding:8px;margin:6px 0;border-radius:10px}
+#invoiceView .invoiceLine .formGroup{margin-bottom:6px}
+#invoiceView .invoiceLineGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#invoiceView .quoteTotals{padding:10px 12px;margin-top:8px;border-radius:14px}
+#invoiceView .quoteTotalRow{padding:5px 0;font-size:14px}
+#invoiceView .quoteGrand{font-size:18px}
+#invoiceView .quoteActions{gap:5px;margin-top:8px}
+#invoiceView .quoteActions .btn{font-size:12px;padding:8px 4px;min-width:0}
+#invoiceView #invoiceNotes{min-height:48px}
+#invoiceView #invoiceBack{margin-bottom:6px!important}
+#invoiceView #invoiceEditor>.card{margin-top:8px!important}
+</style>
 </head>
 
 <body>
@@ -478,12 +521,12 @@ body:has(#listView:not([style*="display: none"])) .brand{margin-bottom:2px}
   </div>
   <input id="invoiceSearch" class="formInput" placeholder="Otsi arvet..." style="margin:12px 0">
   <div id="invoiceFilters" class="psQuoteFilters" role="group" aria-label="Arvete filtrid"></div>
-  <div id="invoiceCreateMenu" class="card" hidden>
-   <button class="btn btnDark" id="invoiceNew" type="button">+ Uus arve</button>
-   <button class="btn btnGray" id="invoiceReserveE" type="button" style="margin-top:8px;background:#fff4bc">Reserveeri e-arve nr</button>
+  <div id="invoiceCreateMenu" class="card" hidden><div class="psInvoiceQuickActions">
+   <button class="btn btnDark" id="invoiceNew" type="button"><span aria-hidden="true">＋</span>Uus arve</button>
+   <button class="btn btnGray" id="invoiceReserveE" type="button" style="background:#fff4bc" aria-label="Reserveeri e-arve number"><span aria-hidden="true">#</span>Reserveeri nr</button><button class="btn btnGray" id="invoiceFromQuote" type="button" aria-label="Arve hinnapakkumisest"><span aria-hidden="true">↳</span>Pakkumisest</button></div>
    <div id="invoiceReserveStatus" role="status" class="muted" style="margin-top:8px"></div>
    <button class="btn btnGray" id="invoiceReserveCopy" type="button" style="display:none;margin-top:8px">Kopeeri arvenumber</button>
-   <button class="btn btnGray" id="invoiceFromQuote" type="button" style="margin-left:6px">Arve hinnapakkumisest</button>
+
  <div id="invoiceQuoteImport" class="card" style="display:none;margin-bottom:12px"><b>Koosta arve hinnapakkumisest</b><div class="formGroup" style="margin-top:10px"><label class="formLabel" for="invoiceQuoteSelect">Vali hinnapakkumine</label><select id="invoiceQuoteSelect" class="formInput"></select></div><button id="invoiceQuoteImportGo" type="button" class="btn btnDark" style="margin-top:10px">Loo arve mustand</button><button id="invoiceQuoteImportCancel" type="button" class="btn btnGray" style="margin-left:6px">Tagasi</button><p id="invoiceQuoteImportStatus" class="muted" role="status"></p></div>
   </div>
   <div id="invoiceDraftList"></div>
@@ -493,11 +536,11 @@ body:has(#listView:not([style*="display: none"])) .brand{margin-bottom:2px}
  <div id="invoiceEditor" style="display:none">
   <button id="invoiceBack" class="btn btnGray" type="button" style="margin-bottom:12px">← Arved</button>
   <div class="card"><div class="detailTitle">Arve mustand</div>
-   <div class="formGrid">
+   <div class="formGrid psInvoiceCustomerGrid">
     <div class="formGroup"><label class="formLabel" for="invoiceClient">Klient *</label><input class="formInput" id="invoiceClient" autocomplete="organization" list="invoiceCustomerOptions"><datalist id="invoiceCustomerOptions"></datalist></div>
     <div class="formGroup"><button type="button" class="btn btnGray" id="invoiceRegistryBtn">Otsi äriregistrist</button><div id="invoiceRegistryResults" aria-live="polite"></div></div>
     <div class="formGroup"><label class="formLabel" for="invoiceReg">Registrikood</label><input class="formInput" id="invoiceReg"></div>
-    <div class="formGroup"><label class="formLabel" for="invoiceAddress">Juriidiline aadress</label><textarea class="formInput" id="invoiceAddress" rows="3"></textarea></div>
+    <div class="formGroup"><label class="formLabel" for="invoiceAddress">Juriidiline aadress</label><textarea class="formInput" id="invoiceAddress" rows="2"></textarea></div>
     <div class="formGroup"><label class="formLabel" for="invoiceEmail">Arve e-post</label><input class="formInput" id="invoiceEmail" type="email"></div>
     <div class="formGroup"><label class="formLabel" for="invoiceObject">Objekt</label><input class="formInput" id="invoiceObject"></div>
     <div class="formGroup"><label class="formLabel" for="invoiceQuote">Hinnapakkumise nr</label><input class="formInput" id="invoiceQuote"></div>
@@ -514,7 +557,7 @@ body:has(#listView:not([style*="display: none"])) .brand{margin-bottom:2px}
       </div>
       <div class="formGroup" style="margin-bottom:0">
         <label class="formLabel" for="invoiceTransportPrice">Hind, €/km</label>
-        <input id="invoiceTransportPrice" class="formInput" type="number" min="0" step="0.01" inputmode="decimal" value="0.50">
+        <input id="invoiceTransportPrice" class="formInput" type="text" inputmode="decimal" pattern="[0-9]+([,.][0-9]{1,2})?" required value="0,50">
       </div>
     </div>
     <div class="muted" id="invoiceTransportPreview" style="margin-top:10px"></div>
@@ -4572,8 +4615,8 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   const km=el('invoiceTransportKm'), price=el('invoiceTransportPrice');
   km.disabled=price.disabled=any&&i<0;
   km.value=i>=0?rows[i].kogus:'0';
-  if(i>=0)price.value=rows[i].uhikuhind;
-  el('invoiceTransportPreview').textContent=any&&i<0?'Olemasolevaid transpordiridu muuda arveridade juures.':i>=0?`${km.value} km × ${money(Number(price.value))}/km = ${money(Number(km.value)*Number(price.value))}`:'';
+  if(i>=0)price.value=Number(rows[i].uhikuhind).toFixed(2).replace('.',',');
+  el('invoiceTransportPreview').textContent=any&&i<0?'Olemasolevaid transpordiridu muuda arveridade juures.':i>=0?`${km.value} km × ${money(Number(price.value.replace(',','.')))}/km = ${money(Number(km.value)*Number(price.value.replace(',','.')))}`:'';
  }
  function renderLines(){
   const transportIndex=invoiceTransportIndex();
@@ -4590,7 +4633,7 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
   calc();
  }
  function calc(){let sum=0;rows.forEach((r,i)=>{const n=Math.max(0,Number(r.kogus)||0)*Math.max(0,Number(r.uhikuhind)||0)*(1-Math.min(100,Math.max(0,Number(r.soodustusProtsent)||0))/100);const v=Math.round(n*100)/100;sum+=v;const x=el('invoiceLines').querySelector(`[data-line-total="${i}"]`);if(x)x.textContent=money(v)});sum=Math.round(sum*100)/100;const vat=Math.round(sum*24)/100;el('invoiceNet').textContent=money(sum);el('invoiceVat').textContent=money(vat);el('invoiceTotal').textContent=money(sum+vat)}
- function edit(d){el('invoiceTransportPrice').value='0.50';invoiceOpenCategories.clear();loadInvoiceCustomers();previewFingerprint=null;el('invoiceIssue').disabled=true;el('invoicePreviewStatus').textContent='';el('invoicePreviewLink').replaceChildren();currentId=d?.id||((typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random());fields.forEach(f=>el('invoice'+f).value=d?.[f]||'');if(!d){const now=new Date();const iso=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);el('invoiceDate').value=iso;const due=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7);el('invoiceDue').value=[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-')}rows=(d?.read||[]).map(x=>({...x,tooNr:x.liik==='transport'?'':(x.tooNr||''),uhik:x.uhik||(x.liik==='transport'?'km':'tk')}));renderLines();loadInvoiceWorks();loadInvoicePrices();el('invoiceHome').style.display='none';el('invoiceEditor').style.display='block'}
+ function edit(d){el('invoiceTransportPrice').value='0,50';invoiceOpenCategories.clear();loadInvoiceCustomers();previewFingerprint=null;el('invoiceIssue').disabled=true;el('invoicePreviewStatus').textContent='';el('invoicePreviewLink').replaceChildren();currentId=d?.id||((typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():String(Date.now())+'-'+Math.random());fields.forEach(f=>el('invoice'+f).value=d?.[f]||'');if(!d){const now=new Date();const iso=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);el('invoiceDate').value=iso;const due=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7);el('invoiceDue').value=[due.getFullYear(),String(due.getMonth()+1).padStart(2,'0'),String(due.getDate()).padStart(2,'0')].join('-')}rows=(d?.read||[]).map(x=>({...x,tooNr:x.liik==='transport'?'':(x.tooNr||''),uhik:x.uhik||(x.liik==='transport'?'km':'tk')}));renderLines();loadInvoiceWorks();loadInvoicePrices();el('invoiceHome').style.display='none';el('invoiceEditor').style.display='block'}
  function show(){['listView','detailView','workView','quoteView','todoView','psDatabaseView'].forEach(id=>{const x=el(id);if(x)x.style.display='none'});el('invoiceView').style.display='block';el('pageTitle').textContent='Arved';if(typeof setActiveTab==='function')setActiveTab('register');openHome();loadInvoiceRegistry();window.scrollTo(0,0)}
  el('openInvoicesButton').addEventListener('click',show);
  function invoicePayload(){
@@ -4726,7 +4769,8 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
  function updateInvoiceTransport(){
   const km=el('invoiceTransportKm'), price=el('invoiceTransportPrice');
   if(km.disabled||price.disabled)return;
-  const k=Number(km.value), p=Number(price.value);
+  const k=Number(km.value), p=Number(price.value.replace(',','.'));
+  if(!price.validity.valid||!km.validity.valid){invoiceMarkChanged();return;}
   if(!Number.isFinite(k)||!Number.isFinite(p)||k<0||p<0){invoiceMarkChanged();return;}
   const i=invoiceTransportIndex();
   if(k>0){
@@ -4737,6 +4781,7 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
  }
  el('invoiceTransportKm').addEventListener('input',updateInvoiceTransport);
  el('invoiceTransportPrice').addEventListener('input',updateInvoiceTransport);
+ el('invoiceTransportPrice').addEventListener('blur',()=>{const p=el('invoiceTransportPrice');if(p.validity.valid)p.value=Number(p.value.replace(',','.')).toFixed(2).replace('.',',');});
  el('invoiceRefresh').addEventListener('click',loadInvoiceRegistry);
  el('invoiceNew').addEventListener('click',()=>edit(null));el('invoiceBack').addEventListener('click',openHome);el('invoiceAddLine').addEventListener('click',()=>addLine());
  el('invoiceLines').addEventListener('input',e=>{
