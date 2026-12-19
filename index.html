@@ -514,13 +514,20 @@ body:has(#listView:not([style*="display: none"])) .header .psHeaderSync{display:
 .header .psHeaderSync #syncButton{font-size:11px;padding:7px 8px;white-space:nowrap;border-radius:20px;background:#ffffffa8;color:#513577;flex-shrink:0}
 body:has(#listView:not([style*="display: none"])) #pageTitle{max-width:46%}
 @media(max-width:360px){.header .psHeaderSync #syncButton{font-size:10px;padding:6px}.header .psHeaderSync .connection{font-size:9px;padding:5px}}
+</style><style>
+#psHeaderRevenue{display:none}
+body:has(#listView:not([style*="display: none"])) #psHeaderRevenue{display:flex;position:absolute;right:14px;bottom:48px;align-items:center;gap:5px;border:0;border-radius:20px;padding:5px 8px;background:#ffffffa8;color:#513577;font-size:10px;white-space:nowrap;cursor:pointer;max-width:57%}
+#psHeaderRevenue strong{font-size:12px;font-variant-numeric:tabular-nums}
+#psHeaderRevenue svg{width:15px;height:15px;flex-shrink:0}
+#psHeaderRevenue[aria-pressed="true"] #psHeaderEyeSlash{display:none}
+@media(max-width:360px){body:has(#listView:not([style*="display: none"])) #psHeaderRevenue{right:10px;gap:3px;padding:4px 5px}#psHeaderRevenue strong{font-size:11px}}
 </style></head>
 
 <body>
 
 <header class="header">
   <div class="brand">PLAYSAFE <button id="psDiagOpen" type="button" aria-label="Seaded" style="background:transparent;border:0;color:inherit;font-size:20px;cursor:pointer">⚙</button></div>
-  <h1 id="pageTitle">Register</h1><div class="statusCard psHeaderSync">
+  <h1 id="pageTitle">Register</h1><button type="button" id="psHeaderRevenue" aria-label="Kuva aasta arvete summa käibemaksuta" aria-pressed="false"><span id="psHeaderRevenueYear"></span><strong id="psHeaderRevenueValue">•• •••,•• €</strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="psHeaderEyeSlash" d="m3 3 18 18"/></svg></button><div class="statusCard psHeaderSync">
     <div id="connectionStatus" class="connection">Kontrollin...</div>
     <button id="syncButton" aria-label="Sünkroniseeri" class="btn btnGray">↻ Sünkroniseeri</button>
   </div>
@@ -4487,6 +4494,25 @@ document.getElementById('psQuoteRegistryBtn')?.addEventListener('click',()=>{
  const invoicePdfIcon=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 32" width="25" height="29" aria-hidden="true"><path d="M4 1h14l7 7v22H4a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="#fff" stroke="#d52c32" stroke-width="1.8"/><path d="M18 1v8h7" fill="none" stroke="#d52c32" stroke-width="1.8"/><rect x="5" y="16" width="19" height="9" rx="2" fill="#d52c32"/><text x="14.5" y="22.6" font-size="6.8" font-weight="800" text-anchor="middle" fill="white" font-family="Arial,sans-serif">PDF</text></svg>`;
  const invoiceEditable=['Väljastatud','Osaliselt tasutud','Tasutud','Tühistatud'];
  function invoiceSummaryYear(a){const d=String(a.kuupaev||'');return (d.match(/^(\d{4})-\d{2}-\d{2}/)||d.match(/^\d{1,2}\.\d{1,2}\.(\d{4})$/)||[])[1]||'';}
+ const revenueButton=el('psHeaderRevenue'), revenueValue=el('psHeaderRevenueValue'), revenueYear=el('psHeaderRevenueYear');
+ let revenueGeneration=0;
+ const revenueMask='•• •••,•• €';
+ function hideHeaderRevenue(){++revenueGeneration;revenueButton.setAttribute('aria-pressed','false');revenueButton.setAttribute('aria-label','Kuva aasta arvete summa käibemaksuta');revenueValue.textContent=revenueMask;}
+ revenueYear.textContent=new Date().getFullYear()+' · KM-ta';
+ revenueButton.addEventListener('click',async()=>{
+  if(revenueButton.getAttribute('aria-pressed')==='true'){hideHeaderRevenue();return;}
+  const gen=++revenueGeneration,year=String(new Date().getFullYear());
+  revenueYear.textContent=year+' · KM-ta';
+  revenueButton.setAttribute('aria-pressed','true');revenueButton.setAttribute('aria-label','Peida aasta arvete summa');revenueValue.textContent='Laadin…';
+  try{
+   const result=await runScript('psArvedRegistriNimekiri',[]);
+   if(!result||result.ok!==true||!Array.isArray(result.arved))throw Error('Arvete andmed puuduvad');
+   const total=result.arved.filter(a=>['Väljastatud','Osaliselt tasutud','Tasutud'].includes(a.staatus)&&invoiceSummaryYear(a)===year).reduce((n,a)=>n+Math.round((Number(a.neto)||0)*100),0)/100;
+   if(gen===revenueGeneration)revenueValue.textContent=money(total);
+  }catch(e){if(gen===revenueGeneration)revenueValue.textContent='Pole saadaval';}
+ });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hideHeaderRevenue();});
+ new MutationObserver(()=>{if(getComputedStyle(el('listView')).display==='none')hideHeaderRevenue();}).observe(el('listView'),{attributes:true,attributeFilter:['style','hidden']});
  const invoiceMonthNames=['Jaanuar','Veebruar','Märts','Aprill','Mai','Juuni','Juuli','August','September','Oktoober','November','Detsember'];
  let invoiceChartSelected=-1;
  function invoiceMonth(a){const d=String(a.kuupaev||'');const m=d.match(/^\d{4}-(\d{2})-\d{2}/)||d.match(/^\d{1,2}\.(\d{1,2})\.\d{4}$/);return m?Number(m[1])-1:-1;}
