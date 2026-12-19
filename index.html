@@ -521,15 +521,26 @@ body:has(#listView:not([style*="display: none"])) #psHeaderRevenue{display:flex;
 #psHeaderRevenue svg{width:15px;height:15px;flex-shrink:0}
 #psHeaderRevenue[aria-pressed="true"] #psHeaderEyeSlash{display:none}
 @media(max-width:360px){body:has(#listView:not([style*="display: none"])) #psHeaderRevenue{right:10px;gap:3px;padding:4px 5px}#psHeaderRevenue strong{font-size:11px}}
+</style><style>
+.psHeaderRight{display:none}
+body:has(#listView:not([style*="display: none"])) .header{padding-top:calc(15px + env(safe-area-inset-top));padding-bottom:17px;min-height:calc(94px + env(safe-area-inset-top))}
+body:has(#listView:not([style*="display: none"])) .psHeaderRight{display:flex;position:absolute;right:14px;bottom:15px;flex-direction:column;align-items:flex-end;gap:8px;max-width:57%}
+body:has(#listView:not([style*="display: none"])) .psHeaderRight #psHeaderRevenue,body:has(#listView:not([style*="display: none"])) .header .psHeaderRight .psHeaderSync{position:static;max-width:100%;margin:0}
+.header .psHeaderRight .psHeaderSync{gap:7px}
+.header .psHeaderRight #psHeaderRevenue,.header .psHeaderRight .connection,.header .psHeaderRight #syncButton{box-sizing:border-box;min-height:27px;border-radius:20px;padding:5px 8px;display:flex;align-items:center;justify-content:center;white-space:nowrap;line-height:1.15}
+.header .psHeaderRight .connection{font-size:10px}
+.header .psHeaderRight #syncButton{font-size:11px}
+@media(max-width:360px){body:has(#listView:not([style*="display: none"])) .psHeaderRight{right:10px;gap:7px}.header .psHeaderRight .psHeaderSync{gap:4px}.header .psHeaderRight .connection,.header .psHeaderRight #syncButton{font-size:9px;padding:5px 6px}}
 </style></head>
 
 <body>
 
 <header class="header">
   <div class="brand">PLAYSAFE <button id="psDiagOpen" type="button" aria-label="Seaded" style="background:transparent;border:0;color:inherit;font-size:20px;cursor:pointer">⚙</button></div>
-  <h1 id="pageTitle">Register</h1><button type="button" id="psHeaderRevenue" aria-label="Kuva aasta arvete summa käibemaksuta" aria-pressed="false"><span id="psHeaderRevenueYear"></span><strong id="psHeaderRevenueValue">•• •••,•• €</strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="psHeaderEyeSlash" d="m3 3 18 18"/></svg></button><div class="statusCard psHeaderSync">
+  <h1 id="pageTitle">Register</h1><div class="psHeaderRight"><button type="button" id="psHeaderRevenue" aria-label="Kuva aasta arvete summa käibemaksuta" aria-pressed="false"><span id="psHeaderRevenueYear"></span><strong id="psHeaderRevenueValue">•• •••,•• €</strong><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path id="psHeaderEyeSlash" d="m3 3 18 18"/></svg></button><div class="statusCard psHeaderSync">
     <div id="connectionStatus" class="connection">Kontrollin...</div>
     <button id="syncButton" aria-label="Sünkroniseeri" class="btn btnGray">↻ Sünkroniseeri</button>
+  </div>
   </div>
   <div id="headerActions" class="headerActions">
     <button id="openQuotesButton" class="headerAction headerActionQuote" type="button" aria-label="Pakkumised" title="Pakkumised"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h7l5 5V21H7a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2Z"/><path d="M14 2.5V8h5M9 12h6M9 16h6"/></svg><span>HP</span></button>
@@ -3198,13 +3209,13 @@ async function synchronize(){
 
 function updateConnection(){
  if(syncing){
-  $("connectionStatus").textContent="↑ Sünkroniseerin Drive'i...";
+  $("connectionStatus").textContent="↑ Sünkroonin";
   $("connectionStatus").className="connection online";
  }else if(navigator.onLine){
-  $("connectionStatus").textContent="✓ Ühendus olemas";
+  $("connectionStatus").textContent="✓ Ühendatud";
   $("connectionStatus").className="connection online";
  }else{
-  $("connectionStatus").textContent="● Offline — töö salvestatakse telefoni";
+  $("connectionStatus").textContent="● Offline";
   $("connectionStatus").className="connection offline";
  }
 }
