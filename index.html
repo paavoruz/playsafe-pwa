@@ -372,6 +372,10 @@ html,body{background:#f5f2fa;color:#1c1922}
 </style>
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<style id="psClientIOS4">
+#psClientCard.card{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin-top:4px!important}#psDatabaseView:has(#psClientCard[style*="display: block"])> .card:first-of-type:not(#psClientCard){display:none}#psClientCardContent{margin-top:8px!important}.psCSection{background:#fff;border:1px solid #e6deef;border-radius:18px;padding:12px;margin-bottom:10px;box-shadow:0 3px 12px #50308008}.psCHead{display:flex;align-items:center;justify-content:space-between;gap:8px}.psCHead h3,.psCSection h3{font-size:17px;margin:0 0 6px}.psCTotal{font-size:27px;color:#7038b7;letter-spacing:-.7px}.psCFinance select{border:1px solid #e4d9f1;border-radius:10px;background:#fff;color:#7038b7;padding:5px;font:inherit}.psCFinance small,.psCContact small,.psCCounts small,.psCInvoice small,.psCJob small{display:block;font-size:12px;color:#716b7d}.psCAmounts,.psCCounts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px;border-top:1px solid #eee8f4;padding-top:8px}.psCAmounts b{display:block;font-size:16px}.psCPaid{color:#16803c!important}.psCTabs{display:flex;gap:4px;overflow-x:auto;margin:8px 0 12px}.psCTabs .btn{flex:1 0 auto;font-size:12px!important;padding:9px 7px!important;min-height:36px!important;border-radius:18px!important}.psCLink{border:0;background:transparent;color:#7038b7;font-weight:650;font-size:13px;padding:8px 0;cursor:pointer}.psCInvoice{display:flex;align-items:center;gap:7px;padding:9px 0;border-bottom:1px solid #eee8f4;font-size:13px}.psCInvoice:last-child{border:0}.psCIcon{background:#eee5fa;color:#7038b7;border-radius:10px;padding:8px;font-size:18px}.psCInvoiceText{flex:1;min-width:0}.psCInvoiceText small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.psCInvoiceAmount{text-align:right;flex-shrink:0}.psCPdf{color:#b42318;font-size:11px;font-weight:bold;text-decoration:none;padding:6px 2px}.psCContact>div{display:grid;grid-template-columns:90px 1fr;gap:8px;padding:5px 0;font-size:14px;overflow-wrap:anywhere}.psCCounts{grid-template-columns:repeat(4,minmax(0,1fr));text-align:center}.psCCounts b{font-size:18px}.psCJob{border:1px solid #e5deef;border-radius:13px;padding:9px 12px;margin:6px 0;background:#fff}.psCJob.new{background:#fff7d6;border-color:#efda8a}.psCJob.visited{background:#e7f3ff;border-color:#b9dafa}.psCJob.done{background:#e6f7eb;border-color:#b9e5c5}.psCJob b{display:block;font-size:15px}#psClientBack{font-size:13px!important;padding:8px 12px!important;min-height:36px!important}
+</style>
 </head>
 
 <body>
@@ -3578,43 +3582,43 @@ async function psOpenAcceptedSites(quoteNr,asutuseId){
  $('psDbEditorTitle').textContent='Lisa pakkumise '+quoteNr+' väljak';
 }
 
-let psClientCardData=null;
+let psClientCardData=null, psClientRequest=0, psClientTab='info', psClientYear='', psClientInvoices=null, psClientInvoiceError='';
+const psClientMoney=n=>new Intl.NumberFormat('et-EE',{style:'currency',currency:'EUR'}).format(n);
+const psClientDate=a=>String(a.kuupaev||'');
+const psClientInvoiceYear=a=>(psClientDate(a).match(/^(\d{4})-\d{2}-\d{2}/)||psClientDate(a).match(/^\d{1,2}\.\d{1,2}\.(\d{4})$/)||[])[1]||'';
+const psClientIssued=a=>['Väljastatud','Osaliselt tasutud','Tasutud'].includes(a.staatus);
+const psClientSum=(arr,key)=>arr.reduce((n,a)=>n+Math.round(Number(a[key])*100),0)/100;
+function psClientInvoiceRows(rows){const esc=psDbSafe;return rows.length?rows.map(a=>{let url='';try{const u=new URL(a.pdfUrl);if(u.protocol==='https:')url=u.href;}catch(e){}return `<div class="psCInvoice"><div class="psCIcon">▤</div><div class="psCInvoiceText"><b>${esc(a.arveNr)}</b> · ${esc(psClientDate(a))}<small>${esc(a.objekt||a.klient||'')}</small></div><div class="psCInvoiceAmount"><b>${esc(psClientMoney(Number(a.kokku)))}</b><small class="${a.staatus==='Tasutud'?'psCPaid':''}">${esc(a.staatus)}</small></div>${url?`<a class="psCPdf" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="Ava arve PDF">PDF</a>`:''}</div>`;}).join(''):'<p class="muted">Arveid ei leitud.</p>';}
+function psClientFinance(){const el=$('psClientFinance');if(!el)return;const esc=psDbSafe;if(!psClientInvoices){el.innerHTML='<div class="psCSection">'+esc(psClientInvoiceError||'Laadin arveid…')+'</div>';return;}const valid=psClientInvoices.filter(psClientIssued), years=[...new Set([String(new Date().getFullYear()),...valid.map(psClientInvoiceYear).filter(Boolean)])].sort((a,b)=>b-a);const list=valid.filter(a=>psClientInvoiceYear(a)===psClientYear),prev=valid.filter(a=>psClientInvoiceYear(a)===String(Number(psClientYear)-1));const net=psClientSum(list,'neto'), prior=psClientSum(prev,'neto'), paid=psClientSum(list.filter(a=>a.staatus==='Tasutud'),'kokku'), unpaid=psClientSum(list.filter(a=>a.staatus!=='Tasutud'),'kokku'),partial=list.some(a=>a.staatus==='Osaliselt tasutud');const change=prior>0&&Number.isFinite(net)?((net/prior-1)*100):null;el.innerHTML=`<div class="psCSection psCFinance"><div class="psCHead"><span>Väljastatud arved · KM-ta</span><select id="psClientYear" aria-label="Arvete aasta">${years.map(y=>`<option ${y===psClientYear?'selected':''}>${y}</option>`).join('')}</select></div><div class="psCHead"><strong class="psCTotal">${esc(psClientMoney(net))}</strong>${change!==null?`<small class="${change>=0?'psCPaid':''}">${change>=0?'+':''}${change.toFixed(1).replace('.',',')}% vs ${Number(psClientYear)-1}</small>`:''}</div><div class="psCAmounts"><div><small>Täielikult tasutud · KM-ga</small><b class="psCPaid">${esc(psClientMoney(paid))}</b></div><div><small>Maksmata · KM-ga</small><b>${partial?'≤ ':''}${esc(psClientMoney(unpaid))}</b></div></div>${partial?'<small>Osaliste maksete summa puudub; maksmata summa on ülempiir.</small>':''}${valid.some(a=>!psClientInvoiceYear(a))?'<small>Kuupäevata arved ei sisaldu aastasummas.</small>':''}</div>`;$('psClientYear').onchange=e=>{psClientYear=e.target.value;psClientFinance();if(psClientTab==='invoices')psClientCardTab('invoices');};}
+function psClientJobs(rows){const esc=psDbSafe;return rows.length?rows.map(t=>{const cls=t.staatus==='Valmis'?'done':t.staatus==='Objektil käidud'?'visited':t.staatus==='Uus'?'new':'';return `<div class="psCJob ${cls}"><div class="psCHead"><small>NR ${esc(t.nr)}</small><small>${esc(t.staatus)}</small></div><b>${esc(t.nimi)}</b><small>${esc(t.aadress||'')}</small></div>`;}).join(''):'<p class="muted">Seotud töid ei leitud.</p>';}
 function psClientCardTab(tab){
- const d=psClientCardData;if(!d)return;
- const esc=psDbSafe;
- const body=$('psClientCardPanel');
- $('psClientCardContent').querySelectorAll('[data-client-tab]').forEach(b=>{b.className='btn '+(b.dataset.clientTab===tab?'btnDark':'btnGray');});
+ const d=psClientCardData;if(!d)return;psClientTab=tab;
+ const esc=psDbSafe,body=$('psClientCardPanel');
+ $('psClientCardContent').querySelectorAll('[data-client-tab]').forEach(b=>{b.className='btn '+(b.dataset.clientTab===tab?'btnDark':'btnGray');b.setAttribute('aria-pressed',String(b.dataset.clientTab===tab));});
  if(tab==='info'){
-  const a=d.asutus;
-  body.innerHTML='<div class="psDetailCard"><h2 class="psDetailTitle">'+esc(a.nimi)+'</h2>'+[
-   ['Aadress',a.aadress],['Registrikood',a.registrikood],['Kontaktisik',a.kontaktisik],['Telefon',a.telefon],['E-post',a.email],['Märkused',a.markused]
-  ].map(([k,v])=>'<div style="padding:10px 0;border-bottom:1px solid #eee"><div class="psDetailLabel">'+esc(k)+'</div><div class="psDetailValue">'+esc(v||'—')+'</div></div>').join('')+
-  '<button type="button" class="btn btnDark" id="psClientEdit" style="margin-top:14px">Muuda andmeid</button></div>';
-  $('psClientEdit').onclick=()=>{$('psClientCard').style.display='none';$('psDbListPanel').style.display='block';psDbEdit(a.id);};
+ const a=d.asutus;body.innerHTML=`<div class="psCSection"><div class="psCHead"><h3>Viimased arved</h3><button class="psCLink" id="psClientAllInvoices">Kõik arved ›</button></div>${psClientInvoices?psClientInvoiceRows(psClientInvoices.filter(psClientIssued).slice(0,3)):esc(psClientInvoiceError||'Laadin arveid…')}</div><div class="psCSection"><div class="psCHead"><h3>Kliendi andmed</h3><button class="psCLink" id="psClientEdit">Muuda ›</button></div><div class="psCContact">${[['Aadress',a.aadress],['Registrikood',a.registrikood],['Kontaktisik',a.kontaktisik],['Telefon',a.telefon],['E-post',a.email],['Märkused',a.markused]].filter(([k,v])=>v).map(([k,v])=>`<div><small>${esc(k)}</small><span>${esc(v)}</span></div>`).join('')}</div><div class="psCCounts">${[[d.valjakud.length,'Väljakut'],[d.tood.length,'Tööd'],[d.pakkumised.length,'Pakkumist'],[psClientInvoices?psClientInvoices.filter(psClientIssued).length:'—','Arvet']].map(([n,k])=>`<div><b>${n}</b><small>${k}</small></div>`).join('')}</div></div><div class="psCSection"><div class="psCHead"><h3>Viimased tööd</h3><button class="psCLink" id="psClientAllJobs">Kõik tööd ›</button></div>${psClientJobs([...d.tood].reverse().slice(0,3))}</div>`;
+ $('psClientAllInvoices').onclick=()=>psClientCardTab('invoices');$('psClientAllJobs').onclick=()=>psClientCardTab('jobs');$('psClientEdit').onclick=()=>{$('psClientCard').style.display='none';$('psDbListPanel').style.display='block';$('pageTitle').textContent='Kliendid';psDbEdit(a.id);};
  } else if(tab==='sites'){
   body.innerHTML=d.valjakud.length?d.valjakud.map(v=>'<div class="psDetailCard"><b>'+esc(v.nimi)+'</b><div class="muted">'+esc(v.aadress||'')+' · '+esc(v.tyyp||'')+'</div><button type="button" class="btn btnGray" data-site-edit="'+esc(v.id)+'">Ava väljak</button></div>').join(''):'<p class="muted">Seotud väljakuid ei leitud.</p>';
   body.querySelectorAll('[data-site-edit]').forEach(b=>b.onclick=()=>{psDbTab='valjakud';$('psClientCard').style.display='none';psDbOpen('valjakud');psDbEdit(b.dataset.siteEdit);});
  } else if(tab==='quotes'){
   body.innerHTML=d.pakkumised.length?d.pakkumised.map(q=>'<div class="psDetailCard"><b>'+esc(q.nr)+'</b><div>'+esc(q.objekt||'')+'</div><div class="muted">'+esc(q.staatus||'')+' · '+esc(q.kokku||'')+' €</div><button type="button" class="btn btnGray" data-quote-open="'+esc(q.nr)+'">Ava pakkumine</button></div>').join(''):'<p class="muted">Pakkumisi ei leitud.</p>';
   body.querySelectorAll('[data-quote-open]').forEach(b=>b.onclick=async()=>{await openQuotes();psOpenQuoteDetail(b.dataset.quoteOpen);});
- } else {
-  body.innerHTML=d.tood.length?d.tood.map(t=>'<div class="psDetailCard"><b>Nr '+esc(t.nr)+' · '+esc(t.nimi)+'</b><div class="muted">'+esc(t.liik||'')+' · '+esc(t.staatus||'')+' · '+esc(t.aadress||'')+'</div></div>').join(''):'<p class="muted">Seotud töid ei leitud.</p>';
- }
+
+ } else if(tab==='invoices'){body.innerHTML='<div class="psCSection"><h3>Arved · '+esc(psClientYear)+'</h3>'+(psClientInvoices?psClientInvoiceRows(psClientInvoices.filter(a=>psClientInvoiceYear(a)===psClientYear)):esc(psClientInvoiceError||'Laadin arveid…'))+'</div>';}
+ else {body.innerHTML=psClientJobs([...d.tood].reverse());}
 }
 async function psOpenClientCard(id){
- $('psDbEditor').style.display='none';$('psDbListPanel').style.display='none';
- $('psClientCard').style.display='block';$('psClientCardContent').textContent='Laadin kliendi andmeid...';
- try{
-  const d=await runScript('psKliendiKaart',[id]);psClientCardData=d;
-  $('psClientCardContent').innerHTML='<h2 class="psDetailTitle">'+psDbSafe(d.asutus.nimi)+'</h2>'+
-   '<div class="psDetailInfoGrid" style="margin:12px 0"><div><b>'+d.valjakud.length+'</b><div class="psDetailLabel">Väljakud</div></div><div><b>'+d.pakkumised.length+'</b><div class="psDetailLabel">Pakkumised</div></div><div><b>'+d.tood.length+'</b><div class="psDetailLabel">Tööd</div></div></div>'+
-   '<div style="display:flex;gap:7px;flex-wrap:wrap;margin:12px 0">'+[['info','Üldinfo'],['sites','Väljakud'],['quotes','Pakkumised'],['jobs','Tööd']].map(([k,n])=>'<button type="button" class="btn btnGray" data-client-tab="'+k+'">'+n+'</button>').join('')+'</div><div id="psClientCardPanel"></div>';
-  $('psClientCardContent').querySelectorAll('[data-client-tab]').forEach(b=>b.onclick=()=>psClientCardTab(b.dataset.clientTab));
-  psClientCardTab('info');
- }catch(e){$('psClientCardContent').textContent='Kliendikaardi laadimine ebaõnnestus: '+e.message;}
- $('psClientCard').scrollIntoView({behavior:'smooth',block:'start'});
+ const request=++psClientRequest;psClientCardData=null;psClientInvoices=null;psClientInvoiceError='';psClientYear=String(new Date().getFullYear());
+ $('psDbEditor').style.display='none';$('psDbListPanel').style.display='none';$('psClientCard').style.display='block';$('psClientCardContent').textContent='Laadin kliendi andmeid…';
+ try{const d=await runScript('psKliendiKaart',[id]);if(request!==psClientRequest||$('psClientCard').style.display==='none')return;psClientCardData=d;$('pageTitle').textContent=d.asutus.nimi;
+ $('psClientCardContent').innerHTML='<div id="psClientFinance"></div><div class="psCTabs">'+[['info','Üldinfo'],['sites','Väljakud'],['quotes','Pakkumised'],['jobs','Tööd'],['invoices','Arved']].map(([k,n])=>'<button type="button" class="btn btnGray" data-client-tab="'+k+'">'+n+'</button>').join('')+'</div><div id="psClientCardPanel"></div>';
+ $('psClientCardContent').querySelectorAll('[data-client-tab]').forEach(b=>b.onclick=()=>psClientCardTab(b.dataset.clientTab));psClientFinance();psClientCardTab('info');window.scrollTo(0,0);
+ try{const reg=String(d.asutus.registrikood||'').trim();if(!reg)throw new Error('Arvete sidumiseks lisa kliendi registrikood.');const result=await runScript('psArvedRegistriNimekiri',[]);if(!result||result.ok!==true||!Array.isArray(result.arved))throw new Error('Arvete registri vastus on vigane.');if(request!==psClientRequest)return;psClientInvoices=result.arved.filter(a=>String(a.registrikood||'').trim()===reg).sort((a,b)=>Number(b.arveNr)-Number(a.arveNr));}catch(e){if(request!==psClientRequest)return;psClientInvoiceError='Arvete laadimine: '+e.message;}
+ if(request===psClientRequest&&$('psClientCard').style.display!=='none'){psClientFinance();psClientCardTab(psClientTab);}
+ }catch(e){if(request===psClientRequest)$('psClientCardContent').textContent='Kliendikaardi laadimine ebaõnnestus: '+e.message;}
 }
-$('psClientBack').onclick=()=>{$('psClientCard').style.display='none';$('psDbListPanel').style.display='block';};
+$('psClientBack').onclick=()=>{++psClientRequest;$('psClientCard').style.display='none';$('psDbListPanel').style.display='block';$('pageTitle').textContent='Kliendid';};
 
 function psUpdateClientHeader(){ /* Kõigil vaadetel sama päis. */ }
 
