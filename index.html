@@ -531,7 +531,14 @@ body:has(#listView:not([style*="display: none"])) .psHeaderRight #psHeaderRevenu
 .header .psHeaderRight .connection{font-size:10px}
 .header .psHeaderRight #syncButton{font-size:11px}
 @media(max-width:360px){body:has(#listView:not([style*="display: none"])) .psHeaderRight{right:10px;gap:7px}.header .psHeaderRight .psHeaderSync{gap:4px}.header .psHeaderRight .connection,.header .psHeaderRight #syncButton{font-size:9px;padding:5px 6px}}
-</style><style>.psSiteMapControls{display:flex;gap:6px;margin:10px 0}.psSiteMapControls button{flex:1;padding:9px;font-size:13px;border-radius:12px}.psSiteMapControls .btnDark{background:#6942ac}.psSiteMapHost{height:clamp(280px,48vh,480px);border-radius:16px;overflow:hidden;isolation:isolate;z-index:0;background:#eee}.psSiteMapStatus{font-size:12px;margin:8px 0}.psSitePin{background:none;border:0}</style></head>
+</style><style>.psSiteMapControls{display:flex;gap:6px;margin:10px 0}.psSiteMapControls button{flex:1;padding:9px;font-size:13px;border-radius:12px}.psSiteMapControls .btnDark{background:#6942ac}.psSiteMapHost{height:clamp(280px,48vh,480px);border-radius:16px;overflow:hidden;isolation:isolate;z-index:0;background:#eee}.psSiteMapStatus{font-size:12px;margin:8px 0}.psSitePin{background:none;border:0}</style><style>
+@media (display-mode:standalone){
+body:has(#listView:not([style*="display: none"])) .header{min-height:calc(106px + env(safe-area-inset-top));padding-top:calc(21px + env(safe-area-inset-top))}
+body:has(#listView:not([style*="display: none"])) .psHeaderRight{bottom:12px;gap:8px}
+}
+.header .psHeaderRight #psHeaderRevenue{background:#f8f3ff;color:#40265f;opacity:1;filter:none;backdrop-filter:none;-webkit-backdrop-filter:none;text-shadow:none;-webkit-font-smoothing:auto}
+.header .psHeaderRight #psHeaderRevenue strong{font-weight:700;color:#40265f}
+</style></head>
 
 <body>
 
