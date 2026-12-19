@@ -481,6 +481,25 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
 #quoteView #quoteSearch{margin:8px 0!important}
 #quoteView #psBackToQuotes{margin:4px 0 6px!important}
 </style>
+<style>
+#objectModal .modal{background:#f3effa;padding:14px 12px calc(14px + env(safe-area-inset-bottom));border-radius:24px;max-height:92dvh;overflow:auto}
+#objectModal .modalTitle{text-align:center;font-size:20px;margin:0 0 12px;font-weight:750}
+#objectModal .psObjSection{background:#fff;border-radius:17px;padding:10px 12px;margin-bottom:9px}
+#objectModal .psObjHeading{font-size:15px;font-weight:750;color:#6542a5;margin:0 0 4px}
+#objectModal .formGrid{display:block}
+#objectModal .formGroup{margin:0;padding:4px 0;border-bottom:1px solid #eeeaf4;min-width:0}
+#objectModal .formGroup:last-child{border-bottom:0}
+#objectModal .formLabel{font-size:11px;font-weight:650;color:#777181;margin:0;display:block}
+#objectModal .formInput{width:100%;min-width:0;min-height:32px;height:34px;padding:3px 0;border:0;border-radius:6px;background:transparent;font-size:16px;box-shadow:none;color:#1d1d1f}
+#objectModal textarea.formInput{height:auto}
+#objectModal .formInput:focus{outline:2px solid #c8b3ef;outline-offset:0}
+#objectModal .addRegistryChoice{display:block;margin:0 0 2px;padding:4px 9px;border:0;border-radius:12px;background:#f0e9fb;color:#6542a5;font-size:12px;font-weight:650;cursor:pointer}
+#objectModal .psObjDate .formGroup{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#objectModal .psObjDate .formLabel{font-size:14px;color:#1d1d1f}
+#objectModal .psObjDate .formInput{width:155px;background:#f0e9fb;text-align:center;padding:3px 7px}
+#objectModal #saveNewObject{min-height:44px;border-radius:14px;background:#6942ac;margin:0}
+#objectModal #cancelNewObject{min-height:40px;border-radius:14px;background:#e9e2f5;color:#6542a5;margin-top:6px}
+</style>
 </head>
 
 <body>
@@ -770,11 +789,11 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
 
 <div id="objectModal" class="modalBackdrop">
   <div class="modal">
-    <div class="modalTitle" id="objectModalTitle">Uus objekt</div>
+    <div class="modalTitle" id="objectModalTitle">Uus objekt</div><div class="psObjSection"><div class="psObjHeading">Objekti andmed</div>
 
     <div class="formGroup">
-      <label class="formLabel" for="newObjectName">Objekt (nt Kelmiküla lasteaed, Paldiski madalseiklusrada) *</label>
-      <input id="newObjectName" class="formInput" autocomplete="off">
+      <label class="formLabel" for="newObjectName">Objekt *</label>
+      <input id="newObjectName" placeholder="nt Kelmiküla lasteaed" class="formInput" autocomplete="off">
     </div>
 
     <div class="formGrid">
@@ -783,7 +802,7 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
         <select id="newObjectType" class="formInput" disabled>
           <option value="">Laadin väljaku tüüpe...</option>
         </select>
-        <button type="button" class="addRegistryChoice" onclick="addRegistryChoice('valjakuTyyp')" style="margin-top:8px;background:transparent;border:0;color:#1663bb;font-weight:600;padding:5px 0;cursor:pointer">＋ Lisa uus valik</button>
+        <button type="button" class="addRegistryChoice" onclick="addRegistryChoice('valjakuTyyp')" aria-label="Lisa uus valik">＋ Lisa uus valik</button>
       </div>
 
       <div class="formGroup">
@@ -791,7 +810,7 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
         <select id="newAssessmentType" class="formInput" disabled>
           <option value="">Laadin hindamise liike...</option>
         </select>
-        <button type="button" class="addRegistryChoice" onclick="addRegistryChoice('hindamiseLiik')" style="margin-top:8px;background:transparent;border:0;color:#1663bb;font-weight:600;padding:5px 0;cursor:pointer">＋ Lisa uus valik</button>
+        <button type="button" class="addRegistryChoice" onclick="addRegistryChoice('hindamiseLiik')" aria-label="Lisa uus valik">＋ Lisa uus valik</button>
       </div>
     </div>
 
@@ -800,7 +819,7 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
       <input id="newObjectAddress" class="formInput" autocomplete="street-address">
     </div>
 
-    <div class="formGroup">
+    </div><div class="psObjSection"><div class="psObjHeading">Tellija</div><div class="formGroup">
       <label class="formLabel" for="newObjectCustomer">Tellija</label>
       <input id="newObjectCustomer" class="formInput" autocomplete="organization">
     </div>
@@ -810,12 +829,12 @@ body:has(#quoteView[style*="display: block"]) .brand{margin-bottom:2px}
       <div class="formGroup"><label class="formLabel" for="manualContactPhone">Kontaktisiku telefon</label><input id="manualContactPhone" class="formInput" type="tel" autocomplete="tel"></div>
       <div class="formGroup"><label class="formLabel" for="manualContactEmail">Kontaktisiku e-post</label><input id="manualContactEmail" class="formInput" type="email" autocomplete="email"></div>
     </div>
-    <div class="formGroup">
+    </div><div class="psObjSection psObjDate"><div class="formGroup">
       <label class="formLabel" for="newObjectDate">Töö tähtaeg *</label>
       <input id="newObjectDate" class="formInput" type="date">
     </div>
 
-    <div id="editExtraFields" style="display:none">
+    </div><div id="editExtraFields" style="display:none">
       <div class="formGroup"><label class="formLabel" for="editConfirmationDate">Töö kinnitamise kuupäev</label><input id="editConfirmationDate" class="formInput" type="date"></div>
       <div class="formGroup"><label class="formLabel" for="editReportNumber">Aruande nr</label><input id="editReportNumber" class="formInput"></div>
       <div class="formGroup"><label class="formLabel" for="editNotes">Märkused</label><textarea id="editNotes" class="formInput" rows="3"></textarea></div>
