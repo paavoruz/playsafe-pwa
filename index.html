@@ -1250,7 +1250,7 @@ function renderObjects(){
  }
 
  list.forEach(o=>{
-  if(objectStatus(o)==="Valmis"){
+  if(activeObjectFilter==="Kõik" && objectStatus(o)==="Valmis"){
     const d=document.createElement("div");
     d.className="card objectCard objectCardReady psHomeReadyCompact";
     d.innerHTML=`<div class="psHomeTop"><div class="psHomeNr">${esc(o.nr)}</div><div class="objectName" title="${esc(objectName(o))}">${esc(objectName(o))}</div><span class="objectStatusBadge objectStatusReady">Valmis</span></div>`;
